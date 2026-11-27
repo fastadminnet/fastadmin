@@ -45,7 +45,6 @@ class Http
     public static function sendRequest($url, $params = [], $method = 'POST', $options = [])
     {
         $method = strtoupper($method);
-        $protocol = substr($url, 0, 5);
         $query_string = is_array($params) ? http_build_query($params) : $params;
 
         $ch = curl_init();
@@ -72,11 +71,6 @@ class Http
 
         // disable 100-continue
         curl_setopt($ch, CURLOPT_HTTPHEADER, array('Expect:'));
-
-        if ('https' == $protocol) {
-            $defaults[CURLOPT_SSL_VERIFYPEER] = false;
-            $defaults[CURLOPT_SSL_VERIFYHOST] = false;
-        }
 
         curl_setopt_array($ch, (array)$options + $defaults);
 
@@ -126,21 +120,34 @@ class Http
             $post_string = $params;
         }
         $parts = parse_url($url);
+        $host = $parts['host'] ?? '';
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $isHttps = ('https' === $scheme);
         //构造查询的参数
         if ($method == 'GET' && $post_string) {
             $parts['query'] = isset($parts['query']) ? $parts['query'] . '&' . $post_string : $post_string;
             $post_string = '';
         }
         $parts['query'] = isset($parts['query']) && $parts['query'] ? '?' . $parts['query'] : '';
+        $path = $parts['path'] ?? '/';
+        // HTTPS 必须走 ssl:// 建立 TLS 连接，并校验域名与证书；HTTP 保持 tcp://
+        $remote = ($isHttps ? 'ssl://' : 'tcp://') . $host . ':' . ($parts['port'] ?? ($isHttps ? 443 : 80));
+        $context = stream_context_create();
+        if ($isHttps) {
+            stream_context_set_option($context, 'ssl', 'peer_name', $host); // 同时用于 SNI
+            stream_context_set_option($context, 'ssl', 'verify_peer', true);
+            stream_context_set_option($context, 'ssl', 'verify_peer_name', true);
+            // 不显式设置 cafile/capath，使用内置/系统默认证书库
+        }
         //发送socket请求,获得连接句柄
-        $fp = fsockopen($parts['host'], $parts['port'] ?? 80, $errno, $errstr, 10);
+        $fp = @stream_socket_client($remote, $errno, $errstr, 10, STREAM_CLIENT_CONNECT, $context);
         if (!$fp) {
             return false;
         }
         //设置超时时间
         stream_set_timeout($fp, 10);
-        $out = "{$method} {$parts['path']}{$parts['query']} HTTP/1.1\r\n";
-        $out .= "Host: {$parts['host']}\r\n";
+        $out = "{$method} {$path}{$parts['query']} HTTP/1.1\r\n";
+        $out .= "Host: {$host}\r\n";
         $out .= "Content-Type: application/x-www-form-urlencoded\r\n";
         $out .= "Content-Length: " . strlen($post_string) . "\r\n";
         $out .= "Connection: Close\r\n\r\n";
