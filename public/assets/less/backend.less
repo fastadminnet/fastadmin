@@ -589,6 +589,86 @@ form.form-horizontal .control-label {
     }
 }
 
+/* 开发环境调试模式标识与悬浮说明 */
+#firstnav .navbar-custom-menu .navbar-nav > .debug-mode-menu {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 50px;
+}
+#firstnav .navbar-custom-menu .navbar-nav > .debug-mode-menu > .debug-mode-badge {
+    display: inline-block;
+    margin: 0 10px;
+    padding: 5px 10px;
+    line-height: 18px;
+    color: #fff;
+    font-weight: 700;
+    background-color: #e74c3c;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+#firstnav .navbar-custom-menu .navbar-nav > .debug-mode-menu > .debug-mode-badge:hover,
+#firstnav .navbar-custom-menu .navbar-nav > .debug-mode-menu > .debug-mode-badge:focus {
+    color: #fff;
+    background-color: #c0392b;
+    text-decoration: none;
+}
+.debug-mode-popover {
+    position: absolute;
+    top: 100%;
+    right: 6px;
+    z-index: 1050;
+    display: none;
+    width: 420px;
+    max-width: calc(100vw - 24px);
+    color: #333;
+    text-align: left;
+    white-space: normal;
+    background-color: #fff;
+    border: 1px solid #dcdcdc;
+    border-radius: 4px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+.debug-mode-menu:hover > .debug-mode-popover,
+.debug-mode-menu:focus-within > .debug-mode-popover {
+    display: block;
+}
+.debug-mode-popover:before,
+.debug-mode-popover:after {
+    content: '';
+    position: absolute;
+    right: 24px;
+    border-style: solid;
+    border-width: 0 7px 7px;
+}
+.debug-mode-popover:before {
+    top: -7px;
+    border-color: transparent transparent #dcdcdc;
+}
+.debug-mode-popover:after {
+    top: -6px;
+    border-color: transparent transparent #fff;
+}
+.debug-mode-popover-title {
+    padding: 10px 14px;
+    font-weight: 700;
+    color: #c0392b;
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #eee;
+    border-radius: 3px 3px 0 0;
+}
+.debug-mode-popover-body {
+    padding: 10px 14px 12px;
+}
+.debug-mode-list {
+    margin: 0;
+    padding-left: 18px;
+}
+.debug-mode-list li {
+    margin: 5px 0;
+    line-height: 1.5;
+}
+
 /*次栏菜单栏*/
 #secondnav {
     display: none;

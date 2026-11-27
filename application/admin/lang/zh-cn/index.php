@@ -67,4 +67,7 @@ return [
     'Captcha'                                                    => '验证码',
     'The duration of the session is %s hours'                    => '设定会话有效时长为%s小时',
     'Security tips'                                              => '<i class="fa fa-warning"></i> 安全提示：为了你的后台安全，请勿将后台管理入口设置为admin或admin.php',
+    'Debug mode'                                                 => '调试模式',
+    'Debug mode tips title'                                      => '调试模式已开启',
+    'Debug mode tips'                                            => '<ul class="debug-mode-list"><li>页面异常时显示完整错误信息</li><li>加载未压缩的 JS/CSS，静态资源不使用缓存</li><li>允许在“系统配置”中新增/删除配置项</li><li>允许卸载插件，并可选择同时删除数据表</li></ul>',
 ];

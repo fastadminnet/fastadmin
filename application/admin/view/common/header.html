@@ -65,6 +65,17 @@
                     <a href="#" data-toggle="fullscreen"><i class="fa fa-arrows-alt"></i></a>
                 </li>
 
+                <!-- 调试模式提示（仅开发环境显示） -->
+                {if $Think.config.app_debug}
+                <li class="debug-mode-menu hidden-xs">
+                    <a href="javascript:;" class="debug-mode-badge" aria-label="{:__('Debug mode')}"><i class="fa fa-bug"></i> {:__('Debug mode')}</a>
+                    <div class="debug-mode-popover" role="tooltip">
+                        <div class="debug-mode-popover-title"><i class="fa fa-bug"></i> {:__('Debug mode tips title')}</div>
+                        <div class="debug-mode-popover-body">{:__('Debug mode tips')}</div>
+                    </div>
+                </li>
+                {/if}
+
                 <!-- 账号信息下拉框 -->
                 <li class="dropdown user user-menu">
                     <a href="#" class="dropdown-toggle" data-toggle="dropdown">
