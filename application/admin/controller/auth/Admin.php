@@ -138,7 +138,7 @@ class Admin extends Backend
                     $group = $this->request->post("group/a");
 
                     //过滤不允许的组别,避免越权
-                    $group = array_intersect($this->childrenGroupIds, $group);
+                    $group = array_unique(array_values(array_intersect($this->childrenGroupIds, $group)));
                     if (!$group) {
                         exception(__('The parent group exceeds permission limit'));
                     }
@@ -207,7 +207,7 @@ class Admin extends Backend
                     $group = $this->request->post("group/a");
 
                     // 过滤不允许的组别,避免越权
-                    $group = array_intersect($this->childrenGroupIds, $group);
+                    $group = array_unique(array_values(array_intersect($this->childrenGroupIds, $group)));
                     if (!$group) {
                         exception(__('The parent group exceeds permission limit'));
                     }
