@@ -306,8 +306,41 @@ return [
         //允许跨域的域名,多个以,分隔
         'cors_request_domain'   => 'localhost,127.0.0.1',
         //版本号
-        'version'               => '1.6.8.20261019',
+        'version'               => '1.6.9.20261127',
         //API接口地址
         'api_url'               => 'https://api.fastadmin.net',
+
+        //【安全】插件 API 的 SPKI 证书固定指纹（sha256// 前缀可省略），留空则仅依赖系统 CA
+        'addon_api_pins'        => [],
+        //【安全】插件 API 自定义 CA 证书路径，留空使用系统 CA Bundle
+        'addon_api_ca_bundle'   => '',
+        //【安全】公钥环：['keyid' => 'PEM 内容或文件路径', ...]，插件包验签的唯一公钥来源
+        //签名信封中的 keyid 必须能在此找到，且未被 addon_sign_revoked_keyids 吊销；留空则回退到官方 API 的 md5 背书
+        'addon_sign_keys'       => [
+            'fa-2026' => ROOT_PATH . 'data' . DS . 'addon-public-2026.pem'
+        ],
+        //【安全】已吊销的 keyid 列表，私钥泄露时在此加入对应 keyid 即可让全站立即拒绝该密钥签发的包
+        'addon_sign_revoked_keyids'  => [],
+        //【安全】允许的时钟偏差（秒），用于校验清单 issued_at/expires_at，默认 300
+        'addon_sign_clock_skew'      => 300,
+        //【安全】是否允许安装低于站点已装版本的插件包（默认拒绝，防止旧版漏洞包被重放）
+        'addon_sign_allow_downgrade' => false,
+        //【安全】本地安装签名：['插件名' => '官网签发的签名信封', ...]，仅对上传安装生效。
+        //本地安装会先调用官方 API 验证（POST /addon/valid），服务端在 data 段回传签名信封；
+        //未回传时才回落到此项，因此本地安装与远程安装共用同一套清单验签
+        //（keyid 信任、吊销、sha256、有效期、防降级）。
+        //值必须是从官网申请并下载的完整信封，支持三种写法：
+        //  'demo' => '<信封 JSON>'
+        //  'demo' => ['signature' => '...', 'keyid' => '...', 'manifest' => 'base64(清单)']
+        //  'demo' => [ <上述任意形式>, ... ]   // 同一插件的多个版本
+        //manifest 与接口传输一致，必须是 base64_encode 后的清单原文（不要填明文多行清单）。
+        //不接受裸签名：裸签名没有清单，无法约束版本与有效期。留空时本地安装只能在申请成功时通过。
+        'addon_sign_local_pins' => [],
+        //【安全】关闭调试模式（生产环境）时禁止卸载插件，避免误删插件文件与数据表；
+        //如需在生产环境卸载，请临时开启调试模式，或把该项设为 false
+        'addon_uninstall_require_debug' => true,
+        //【安全】允许插件包下载的额外域名（默认仅信任 api_url 所在域名及其子域）
+        // 该白名单同时约束 /addon/download 的 3xx 重定向目标；CDN 在不信任的域名上时需在此登记
+        'addon_download_hosts'  => [],
     ],
 ];

@@ -111,4 +111,51 @@ return [
     'Please backup important data manually before uninstall!' => '如有重要数据请备份后再操作!!!',
     'The following data tables will be deleted'               => '以下插件数据表将会被删除',
     'The Addon did not create a data table'                   => '插件未创建任何数据表',
+
+    // 插件包下载与来源校验
+    'Untrusted addon download URL'                            => '不受信任的插件下载地址',
+    'Configured addon API CA bundle does not exist'           => '配置的插件 API CA 证书文件不存在',
+    'Certificate pinning requires a libcurl build with CURLOPT_PINNEDPUBLICKEY' => '当前 libcurl 不支持 CURLOPT_PINNEDPUBLICKEY，无法启用证书固定',
+    'Addon package not found'                                 => '插件包不存在',
+    'Invalid addon package size'                              => '插件包大小不合法',
+
+    // 插件包签名与清单校验
+    'Addon package signature missing'                         => '插件包缺少签名，无法验证来源',
+    'Addon package signature verification failed'             => '插件包验签失败',
+    'Addon package signature expired'                         => '插件包签名已过期',
+    'Addon package signature not yet valid'                   => '插件包签名尚未生效',
+    'Addon package digest mismatch'                           => '插件包摘要与签名清单不一致，文件可能已被篡改',
+    'Addon package validation failed'                         => '插件包安全校验未通过',
+    'Addon signature public key unavailable'                  => '插件签名公钥不可用，请检查 addon_sign_keys 配置',
+    'Addon signature key revoked: %s'                         => '插件签名密钥已被吊销：%s',
+    'Addon signature key not trusted: %s'                     => '插件签名密钥不受信任：%s',
+    'Addon local signature rejected: %s'                      => '本地插件签名校验未通过：%s',
+    'No usable signature'                                     => '没有可用的签名',
+    'Addon downgrade rejected: %s < %s'                       => '插件版本降级被拒绝：%s 低于已安装版本 %s',
+    'Addon manifest format invalid'                           => '插件签名清单格式不正确',
+    'Addon manifest keyid missing'                            => '插件签名清单缺少密钥标识',
+    'Addon manifest keyid mismatch'                           => '插件签名清单密钥标识不匹配',
+    'Addon manifest name mismatch'                            => '插件签名清单中的插件标识不匹配',
+    'Addon manifest version missing'                          => '插件签名清单缺少版本号',
+    'Addon manifest version mismatch'                         => '插件签名清单版本与插件包不一致',
+    'Addon manifest expiry missing'                           => '插件签名清单缺少有效期',
+    'Addon manifest expiry invalid'                           => '插件签名清单有效期格式不正确',
+    'Addon manifest issued_at invalid'                        => '插件签名清单签发时间格式不正确',
+    'Addon manifest signature verification failed'            => '插件签名清单验签失败',
+
+    // 插件包结构与文件校验
+    'Unsafe path in addon package'                            => '插件包中存在不安全的文件路径',
+    'Absolute path in addon package'                          => '插件包中存在绝对路径文件',
+    'Path traversal in addon package'                         => '插件包中存在路径穿越（../）',
+    'Executable file in addon public directory is not allowed' => '插件 public 目录中不允许包含可执行脚本文件',
+
+    // 插件安装脚本校验
+    'Unsafe SQL statement in addon install script: %s'        => '插件安装脚本中存在不安全的 SQL 语句：%s',
+    'Unsafe SQL statement in addon install script (%s): %s'   => '插件安装脚本中存在不安全的 SQL 语句（%s）：%s',
+
+    // 插件文件校验
+    'Addon file not found: %s.php'                            => '插件文件不存在：%s.php',
+
+    // 插件卸载限制
+    'Addon uninstall requires debug mode'                     => '关闭调试模式时禁止卸载插件，如需卸载请开启调试模式，或将 addon_uninstall_require_debug 设为 false',
 ];
