@@ -6,4 +6,5 @@ return [
     'route' => [],
     'priority' => [],
     'domain' => '',
+    'debug' => false,
 ];
