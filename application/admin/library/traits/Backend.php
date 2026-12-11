@@ -481,6 +481,29 @@ trait Backend
             $this->error(__('No rows were updated'));
         }
 
+        $adminIds = $this->getDataLimitAdminIds();
+        if (is_array($adminIds)) {
+            //开启数据限制时,导入数据的归属不能超出权限范围
+            $pk = $this->model->getPk();
+            $ids = [];
+            //按字符串严格比较,避免TRUE等单元格值宽松匹配
+            $allowIds = array_map('strval', $adminIds);
+            foreach ($insert as $item) {
+                if (!empty($item[$this->dataLimitField]) && !in_array((string)$item[$this->dataLimitField], $allowIds, true)) {
+                    $this->error(__('You have no permission'));
+                }
+                if (isset($item[$pk])) {
+                    $ids[] = $item[$pk];
+                }
+            }
+            //按主键更新的已有记录也必须在权限范围内(包含回收站中的记录),分批查询避免占位符过多
+            foreach (array_chunk(array_unique($ids), 1000) as $chunk) {
+                if (array_diff($this->model->getQuery()->where($pk, 'in', $chunk)->column($this->dataLimitField), $adminIds)) {
+                    $this->error(__('You have no permission'));
+                }
+            }
+        }
+
         try {
             //是否包含admin_id字段
             $has_admin_id = false;
