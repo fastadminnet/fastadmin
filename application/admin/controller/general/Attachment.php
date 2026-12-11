@@ -39,7 +39,8 @@ class Attachment extends Backend
         $this->request->filter(['strip_tags', 'trim']);
         if ($this->request->isAjax()) {
             $mimetypeQuery = [];
-            $filter = $this->request->request('filter');
+            // PHP8.1 起 json_decode() 的 $json 参数不接受 null，未传 filter 时给空字符串默认值
+            $filter = $this->request->request('filter', '');
             $filterArr = (array)json_decode($filter, true);
             if (isset($filterArr['category']) && $filterArr['category'] == 'unclassed') {
                 $filterArr['category'] = ',unclassed';
