@@ -23,7 +23,7 @@ class Ajax extends Frontend
      */
     public function lang()
     {
-        $this->request->get(['callback' => 'define']);
+        $this->request->route(['callback'=>'define']);
         $header = ['Content-Type' => 'application/javascript'];
         if (!config('app_debug')) {
             $offset = 30 * 60 * 60 * 24; // 缓存一个月
