@@ -149,6 +149,48 @@ foreach ($dynamicPropsFixes as $rel => $fixes) {
     }
 }
 
+// PHP 8.4 隐式 nullable 参数废弃：默认值 null 但类型未写 ?，需显式声明。
+$nullableParamFixes = [
+    'vendor/overtrue/socialite/src/User.php' => [
+        'ProviderInterface $provider = null' => '?ProviderInterface $provider = null',
+    ],
+    'vendor/overtrue/wechat/src/OpenPlatform/Application.php' => [
+        'string $refreshToken = null' => '?string $refreshToken = null',
+        'AccessToken $accessToken = null' => '?AccessToken $accessToken = null',
+    ],
+];
+
+foreach ($nullableParamFixes as $rel => $fixes) {
+    $file = $root . '/' . $rel;
+    if (!is_file($file)) {
+        continue;
+    }
+    $src = file_get_contents($file);
+    if ($src === false) {
+        continue;
+    }
+    $changed = 0;
+    foreach ($fixes as $needle => $replace) {
+        // 前面已有 ? 或 \ 说明已修复，不再追加问号
+        $pattern = '/(?<![?\\\\])' . preg_quote($needle, '/') . '/';
+        $src = preg_replace_callback($pattern, static function () use ($replace) {
+            return $replace;
+        }, $src, -1, $count);
+        if ($count === 0) {
+            // 全部已是 ?Type 形式则静默跳过；否则说明签名不匹配，需要提醒
+            if (strpos($src, '?' . $needle) === false) {
+                fwrite(STDERR, "[patch-php82] 未找到待修复的隐式 nullable 参数：{$rel} ({$needle})\n");
+            }
+            continue;
+        }
+        $changed += $count;
+    }
+    if ($changed > 0 && file_put_contents($file, $src) !== false) {
+        echo "[patch-php82] {$rel}: 修正 {$changed} 处隐式 nullable 参数\n";
+        $total += $changed;
+    }
+}
+
 echo $total > 0
     ? "[patch-php82] 完成，共补丁 {$total} 处\n"
     : "[patch-php82] 无需补丁，全部已就绪\n";

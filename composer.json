@@ -34,7 +34,8 @@
     },
     "scripts": {
         "post-autoload-dump": [
-            "@php patches/patch-php82.php"
+            "@php patches/patch-php82.php",
+            "@php patches/patch-easywechat.php"
         ]
     },
     "config": {
