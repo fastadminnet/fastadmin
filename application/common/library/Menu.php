@@ -88,6 +88,10 @@ class Menu
         $old = collection($old)->toArray();
         $old = array_column($old, null, 'name');
 
+        //插件升级只能在禁用状态下进行,此时同步菜单结构不应把菜单重新置为可见
+        $info = get_addon_info($name);
+        $disabled = $info && empty($info['state']);
+
         Db::startTrans();
         try {
             self::menuUpdate($menu, $old);
@@ -107,6 +111,11 @@ class Menu
                     $where['name'] = ['in', $menus];
                 }
                 AuthRule::where($where)->delete();
+            }
+
+            if ($disabled) {
+                //保持插件禁用状态与菜单可见性一致,新增菜单同样需要隐藏
+                self::disable($name);
             }
 
             Db::commit();
@@ -189,12 +198,13 @@ class Menu
             $data['ismenu'] = $data['ismenu'] ?? ($hasChild ? 1 : 0);
             $data['icon'] = $data['icon'] ?? ($hasChild ? 'fa fa-list' : 'fa fa-circle-o');
             $data['pid'] = $pid;
-            $data['status'] = $data['status'] ?? 'normal';
             if (!isset($oldMenu[$data['name']])) {
+                $data['status'] = $data['status'] ?? 'normal';
                 $menu = AuthRule::create($data);
             } else {
                 $menu = $oldMenu[$data['name']];
-                //更新旧菜单
+                //更新旧菜单,未指定状态时保留原有状态,避免升级把已隐藏的菜单重置为normal
+                $data['status'] = $data['status'] ?? ($menu['status'] ?? 'normal');
                 AuthRule::update($data, ['id' => $menu['id']]);
                 $oldMenu[$data['name']]['keep'] = true;
             }
