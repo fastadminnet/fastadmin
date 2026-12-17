@@ -10,12 +10,12 @@ use DateTimeZone;
  */
 class Date
 {
-    const YEAR = 31536000;
-    const MONTH = 2592000;
-    const WEEK = 604800;
-    const DAY = 86400;
-    const HOUR = 3600;
-    const MINUTE = 60;
+    public const YEAR = 31536000;
+    public const MONTH = 2592000;
+    public const WEEK = 604800;
+    public const DAY = 86400;
+    public const HOUR = 3600;
+    public const MINUTE = 60;
 
     /**
      * 计算两个时区间相差的时长,单位为秒
@@ -36,16 +36,20 @@ class Date
             // Use the default timezone
             $local = date_default_timezone_get();
         }
-        if (is_int($now)) {
+        if ($now === null) {
+            $now = 'now';
+        } elseif ($now instanceof \DateTimeInterface) {
+            $now = $now->format(DateTime::RFC2822);
+        } elseif (is_int($now) || is_float($now) || (is_string($now) && preg_match('/^-?\d+$/', $now))) {
             // Convert the timestamp into a string
-            $now = date(DateTime::RFC2822, $now);
+            $now = date(DateTime::RFC2822, (int)$now);
         }
         // Create timezone objects
         $zone_remote = new DateTimeZone($remote);
         $zone_local = new DateTimeZone($local);
         // Create date objects from timezones
-        $time_remote = new DateTime($now, $zone_remote);
-        $time_local = new DateTime($now, $zone_local);
+        $time_remote = new DateTime((string)$now, $zone_remote);
+        $time_local = new DateTime((string)$now, $zone_local);
         // Find the offset
         $offset = $zone_remote->getOffset($time_remote) - $zone_local->getOffset($time_local);
         return $offset;
@@ -68,6 +72,9 @@ class Date
     {
         // PHP8 起非数值入参不再隐式转换，需先归一化
         $remote = self::normalizeTimestamp($remote);
+        if ($remote === null) {
+            return false;
+        }
         // Normalize output
         $output = trim(strtolower((string)$output));
         if (!$output) {
@@ -75,14 +82,20 @@ class Date
             return false;
         }
         // Array with the output formats
-        $output = preg_split('/[^a-z]+/', $output);
+        $output = preg_split('/[^a-z]+/', $output, -1, PREG_SPLIT_NO_EMPTY);
+        if (!$output) {
+            return false;
+        }
         // Convert the list of outputs to an associative array
         $output = array_combine($output, array_fill(0, count($output), 0));
-        // Make the output values into keys
-        extract(array_flip($output), EXTR_SKIP);
         if ($local === null) {
             // Calculate the span from the current time
             $local = time();
+        } else {
+            $local = self::normalizeTimestamp($local);
+            if ($local === null) {
+                return false;
+            }
         }
         // Calculate timespan (seconds)
         $timespan = abs($remote - $local);
@@ -126,9 +139,23 @@ class Date
      */
     public static function human($remote, $local = null)
     {
+        if ($remote === null || $remote === '') {
+            return '';
+        }
         // PHP8 起非数值入参不再隐式转换，需先归一化
         $remote = self::normalizeTimestamp($remote);
-        $time_diff = (is_null($local) ? time() : $local) - $remote;
+        if ($remote === null) {
+            return '';
+        }
+        if ($local === null) {
+            $local = time();
+        } else {
+            $local = self::normalizeTimestamp($local);
+            if ($local === null) {
+                return '';
+            }
+        }
+        $time_diff = $local - $remote;
         $tense = $time_diff < 0 ? 'after' : 'ago';
         $time_diff = abs($time_diff);
         $chunks = [
@@ -173,7 +200,7 @@ class Date
         $day = is_null($day) ? date('d') : $day;
         $hour = is_null($hour) ? date('H') : $hour;
         $minute = is_null($minute) ? date('i') : $minute;
-        $position = in_array($position, array('begin', 'start', 'first', 'front'));
+        $position = in_array($position, ['begin', 'start', 'first', 'front']);
 
         $baseTime = mktime(0, 0, 0, $month, $day, $year);
 
@@ -188,14 +215,14 @@ class Date
                 $time = $position ? mktime(0, 0, 0, $month, $day + $offset, $year) : mktime(23, 59, 59, $month, $day + $offset, $year);
                 break;
             case 'week':
-                $weekIndex = date("w", $baseTime);
+                $weekIndex = date('w', $baseTime);
                 $time = $position ?
-                    strtotime($offset . " weeks", strtotime(date('Y-m-d', strtotime("-" . ($weekIndex ? $weekIndex - 1 : 6) . " days", $baseTime)))) :
-                    strtotime($offset . " weeks", strtotime(date('Y-m-d 23:59:59', strtotime("+" . (6 - ($weekIndex ? $weekIndex - 1 : 6)) . " days", $baseTime))));
+                    strtotime($offset . ' weeks', strtotime(date('Y-m-d', strtotime('-' . ($weekIndex ? $weekIndex - 1 : 6) . ' days', $baseTime)))) :
+                    strtotime($offset . ' weeks', strtotime(date('Y-m-d 23:59:59', strtotime('+' . (6 - ($weekIndex ? $weekIndex - 1 : 6)) . ' days', $baseTime))));
                 break;
             case 'month':
                 $_timestamp = mktime(0, 0, 0, $month + $offset, 1, $year);
-                $time = $position ? $_timestamp : mktime(23, 59, 59, $month + $offset, self::days_in_month(date("m", $_timestamp), date("Y", $_timestamp)), $year);
+                $time = $position ? $_timestamp : mktime(23, 59, 59, $month + $offset, self::days_in_month(date('m', $_timestamp), date('Y', $_timestamp)), $year);
                 break;
             case 'quarter':
                 $quarter = ceil(date('n', $baseTime) / 3) + $offset;
@@ -225,7 +252,7 @@ class Date
      */
     public static function days_in_month($month, $year)
     {
-        if (function_exists("cal_days_in_month")) {
+        if (function_exists('cal_days_in_month')) {
             return cal_days_in_month(CAL_GREGORIAN, $month, $year);
         } else {
             return date('t', mktime(0, 0, 0, $month, 1, $year));
@@ -239,13 +266,24 @@ class Date
      * PHP8 则直接抛出 TypeError，这里统一按旧行为处理。
      *
      * @param mixed $timestamp 时间戳或可解析的日期字符串
-     * @return int|float
+     * @return int|float|null
      */
     protected static function normalizeTimestamp($timestamp)
     {
+        if ($timestamp instanceof \DateTimeInterface) {
+            return $timestamp->getTimestamp();
+        }
+        if (is_array($timestamp) || (is_object($timestamp) && !method_exists($timestamp, '__toString'))) {
+            return null;
+        }
         if (is_numeric($timestamp)) {
             return $timestamp + 0;
         }
-        return (int)strtotime((string)$timestamp);
+        $timestamp = trim((string)$timestamp);
+        if ($timestamp === '') {
+            return null;
+        }
+        $parsed = strtotime($timestamp);
+        return $parsed === false ? null : $parsed;
     }
 }
