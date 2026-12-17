@@ -3,70 +3,52 @@
 namespace fast;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 
 /**
- * Http 请求类
+ * Http 请求类（基于 GuzzleHttp）
  */
 class Http
 {
+    public const DEFAULT_USER_AGENT = 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.98 Safari/537.36';
+
     /**
-     * @var Client
+     * @var ClientInterface|null
      */
     protected static $client;
 
     /**
-     * 客户端配置选项
-     * @var array
+     * 注入自定义 Client（便于配置代理、中间件、单元测试 Mock 等）
      */
-    protected static $clientOptions = [
-        'headers'         => [
-            'User-Agent' => 'Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/45.0.2454.98 Safari/537.36',
-        ],
-        'http_errors'     => false,
-        'allow_redirects' => true,
-        'timeout'         => 10,
-        'connect_timeout' => 10,
-        'expect'          => false,
-    ];
+    public static function setClient(ClientInterface $client)
+    {
+        self::$client = $client;
+    }
 
     /**
-     * CURL options to Guzzle options mapping
+     * 获取复用的 Client（复用实例，减少重复初始化开销）
      */
-    protected static $curlOptionMap = [
-        CURLOPT_TIMEOUT        => 'timeout',
-        CURLOPT_CONNECTTIMEOUT => 'connect_timeout',
-        CURLOPT_USERAGENT      => 'headers.User-Agent',
-        CURLOPT_REFERER        => 'headers.Referer',
-        CURLOPT_COOKIE         => 'headers.Cookie',
-        CURLOPT_COOKIEFILE     => 'cookies',
-        CURLOPT_COOKIEJAR      => 'cookies',
-        CURLOPT_ENCODING       => 'headers.Accept-Encoding',
-        CURLOPT_PROXY          => 'proxy',
-        CURLOPT_PROXYPORT      => 'proxy_port',
-        CURLOPT_PROXYUSERPWD   => 'proxy_auth',
-        CURLOPT_FOLLOWLOCATION => 'allow_redirects',
-        CURLOPT_MAXREDIRS      => 'max_redirects',
-        CURLOPT_SSL_VERIFYPEER => 'verify',
-        CURLOPT_SSL_VERIFYHOST => 'verify_host',
-        CURLOPT_SSLCERT        => 'cert',
-        CURLOPT_SSLCERTPASSWD  => 'ssl_key_password',
-        CURLOPT_CAINFO         => 'ca_bundle',
-        CURLOPT_AUTOREFERER    => 'allow_redirects.referer',
-        CURLOPT_HEADER         => 'include_headers',
-        CURLOPT_HTTPHEADER     => 'headers',
-        CURLOPT_RETURNTRANSFER => null,
-        CURLOPT_POST           => null,
-        CURLOPT_CUSTOMREQUEST  => null,
-        CURLOPT_POSTFIELDS     => null,
-        CURLOPT_URL            => null,
-    ];
+    protected static function client()
+    {
+        if (self::$client === null) {
+            self::$client = new Client([
+                'timeout'         => 10,
+                'connect_timeout' => 10,
+                'http_errors'     => false,   // 4xx/5xx 不抛异常，与原 curl 行为一致
+                'allow_redirects' => true,
+                'expect'          => false,   // 禁用 Expect: 100-continue
+                'headers'         => ['User-Agent' => self::DEFAULT_USER_AGENT],
+            ]);
+        }
+        return self::$client;
+    }
 
     /**
      * 发送一个POST请求
      * @param string $url     请求URL
-     * @param array  $params  请求参数
-     * @param array  $options 扩展参数(支持CURL常量和Guzzle配置混用)
+     * @param mixed  $params  请求参数
+     * @param array  $options 扩展参数（Guzzle 选项 或 CURLOPT_* 常量）
      * @return mixed|string
      */
     public static function post($url, $params = [], $options = [])
@@ -78,8 +60,8 @@ class Http
     /**
      * 发送一个GET请求
      * @param string $url     请求URL
-     * @param array  $params  请求参数
-     * @param array  $options 扩展参数(支持CURL常量和Guzzle配置混用)
+     * @param mixed  $params  请求参数
+     * @param array  $options 扩展参数（Guzzle 选项 或 CURLOPT_* 常量）
      * @return mixed|string
      */
     public static function get($url, $params = [], $options = [])
@@ -89,200 +71,93 @@ class Http
     }
 
     /**
-     * 发送HTTP请求
+     * 发送请求
      * @param string $url     请求的链接
      * @param mixed  $params  传递的参数
      * @param string $method  请求的方法
-     * @param mixed  $options 扩展参数(支持CURL常量和Guzzle配置混用)
-     * @return array
+     * @param array  $options Guzzle 选项，或 CURLOPT_* 常量（会自动转换/透传）
+     * @return array 成功: ['ret'=>true,'msg'=>body,'code'=>状态码]
+     *               失败: ['ret'=>false,'errno'=>..,'msg'=>..,'info'=>..]
      */
     public static function sendRequest($url, $params = [], $method = 'POST', $options = [])
     {
         $method = strtoupper($method);
+        $opts = self::normalizeOptions((array)$options);
 
-        $gOpts = [];
-
-        if (!empty($options)) {
-            // 兼容CURL常量(旧版本参数)和Guzzle配置混用
-            $gOpts = self::parseOptions($options, $gOpts);
-        }
-
-        // 请求参数处理
-        if ('GET' === $method) {
-            // 修复：提取 URL 中已有的 query 参数，与 $params 合并，避免参数丢失
-            $urlParts = parse_url($url);
-            $existingQuery = [];
-            if (!empty($urlParts['query'])) {
-                parse_str($urlParts['query'], $existingQuery);
-            }
-            // $params 优先级高于 URL 中已有的同名参数
-            $gOpts['query'] = array_merge($existingQuery, is_array($params) ? $params : []);
+        if (in_array($method, ['GET', 'HEAD'], true)) {
+            $url = self::appendQuery($url, $params);
         } else {
-            if (is_array($params)) {
-                $gOpts['form_params'] = $params;
-            } else {
-                $gOpts['body'] = $params;
-            }
+            $opts = self::applyBody($opts, $params);
         }
 
         try {
-            $response = self::getClient()->request($method, $url, $gOpts);
+            $response = self::client()->request($method, $url, $opts);
             return [
-                'ret' => true,
-                'msg' => (string)$response->getBody(),
+                'ret'  => true,
+                'msg'  => (string)$response->getBody(),
+                'code' => $response->getStatusCode(),
             ];
         } catch (GuzzleException $e) {
+            $ctx = method_exists($e, 'getHandlerContext') ? $e->getHandlerContext() : [];
             return [
                 'ret'   => false,
-                'errno' => $e->getCode(),
-                'msg'   => $e->getMessage(),
-                'info'  => [],
+                'errno' => $ctx['errno'] ?? $e->getCode(),
+                'msg'   => $ctx['error'] ?? $e->getMessage(),
+                'info'  => $ctx,
             ];
         }
     }
 
     /**
-     * 解析$options,兼容CURL常量和Guzzle配置混用
-     * @param array $options
-     * @param array $base
-     * @return array
-     */
-    protected static function parseOptions(array $options, array $base): array
-    {
-        foreach ($options as $key => $value) {
-            if (is_int($key) && isset(self::$curlOptionMap[$key])) {
-                $guzzleKey = self::$curlOptionMap[$key];
-                if ($guzzleKey === null) {
-                    continue;
-                }
-                if (strpos($guzzleKey, '.') !== false) {
-                    [$parent, $child] = explode('.', $guzzleKey, 2);
-                    if (!isset($base[$parent])) {
-                        $base[$parent] = [];
-                    }
-                    if (is_array($base[$parent])) {
-                        $base[$parent][$child] = $value;
-                    } else {
-                        $base[$parent] = $value;
-                    }
-                } elseif ($guzzleKey === 'headers') {
-                    // CURLOPT_HTTPHEADER 传入的是 ["Header-Name: value"] 格式的数组或键值数组
-                    if (is_array($value)) {
-                        foreach ($value as $hk => $hv) {
-                            if (is_int($hk) && strpos($hv, ':') !== false) {
-                                // 处理 ["Content-Type: application/json"] 格式
-                                [$hName, $hVal] = explode(':', $hv, 2);
-                                $base[$guzzleKey][trim($hName)] = trim($hVal);
-                            } else {
-                                $base[$guzzleKey][$hk] = $hv;
-                            }
-                        }
-                    }
-                } elseif ($guzzleKey === 'verify') {
-                    // 修复：CURLOPT_SSL_VERIFYPEER 的值强制转为 bool
-                    $base[$guzzleKey] = (bool)$value;
-                } elseif ($guzzleKey === 'allow_redirects') {
-                    // 修复：CURLOPT_FOLLOWLOCATION 的值为 0/1，需转为 bool
-                    $base[$guzzleKey] = (bool)$value;
-                } else {
-                    $base[$guzzleKey] = $value;
-                }
-            } elseif (is_string($key)) {
-                $base[$key] = $value;
-            }
-        }
-        return $base;
-    }
-
-    /**
-     * 配置Guzzle客户端选项
-     * @param array $options Guzzle客户端配置选项
-     * @example Http::setClientOptions(['base_uri' => 'https://api.example.com', 'timeout' => 30]);
-     */
-    public static function setClientOptions(array $options)
-    {
-        foreach ($options as $key => $value) {
-            if ($key === 'headers' && isset(self::$clientOptions['headers']) && is_array($value)) {
-                // headers 是关联数组，做合并以保留未覆盖的默认头
-                self::$clientOptions['headers'] = array_merge(self::$clientOptions['headers'], $value);
-            } else {
-                // 其余选项直接覆盖
-                self::$clientOptions[$key] = $value;
-            }
-        }
-
-        if (self::$client) {
-            self::resetClient();
-        }
-    }
-
-    /**
-     * 获取Guzzle客户端实例
-     * @return Client
-     */
-    protected static function getClient(): Client
-    {
-        if (!self::$client) {
-            self::$client = new Client(self::$clientOptions);
-        }
-        return self::$client;
-    }
-
-    /**
-     * 重置Guzzle客户端实例
-     */
-    public static function resetClient()
-    {
-        self::$client = null;
-    }
-
-    /**
-     * 异步发送一个请求
+     * 异步发送一个请求（发后即忘）
+     *
+     * 说明：请求发出后仅等待很短时间，不关心响应。
+     * 接收端如需保证执行完毕，请使用 ignore_user_abort(true)。
+     *
      * @param string $url    请求的链接
      * @param mixed  $params 请求的参数
      * @param string $method 请求的方法
-     * @return boolean TRUE
+     * @param float  $wait   请求发出后最多等待响应的秒数
+     * @return boolean
      */
-    public static function sendAsyncRequest($url, $params = [], $method = 'POST')
+    public static function sendAsyncRequest($url, $params = [], $method = 'POST', $wait = 0.5)
     {
-        $method = strtoupper($method);
-        $method = $method == 'POST' ? 'POST' : 'GET';
+        $method = strtoupper($method) === 'POST' ? 'POST' : 'GET';
+
+        // 与原逻辑一致：数组值用逗号拼接
         if (is_array($params)) {
-            $post_params = [];
-            foreach ($params as $k => &$v) {
+            foreach ($params as &$v) {
                 if (is_array($v)) {
                     $v = implode(',', $v);
                 }
-                $post_params[] = $k . '=' . urlencode($v);
             }
-            $post_string = implode('&', $post_params);
+            unset($v);
+        }
+
+        $opts = [
+            'timeout'         => $wait,
+            'connect_timeout' => 10,
+            'allow_redirects' => false,
+            'curl'            => [CURLOPT_NOSIGNAL => 1], // 毫秒级超时需要
+        ];
+
+        if ($method === 'GET') {
+            $url = self::appendQuery($url, $params);
         } else {
-            $post_string = $params;
+            $opts = self::applyBody($opts, $params);
         }
-        $parts = parse_url($url);
-        if ($method == 'GET' && $post_string) {
-            $parts['query'] = isset($parts['query']) ? $parts['query'] . '&' . $post_string : $post_string;
-            $post_string = '';
-        }
-        $parts['query'] = isset($parts['query']) && $parts['query'] ? '?' . $parts['query'] : '';
-        // 修复：path 可能为空（如直接请求根路径时）
-        $parts['path'] = $parts['path'] ?? '/';
-        $fp = fsockopen($parts['host'], $parts['port'] ?? 80, $errno, $errstr, 10);
-        if (!$fp) {
+
+        try {
+            self::client()->request($method, $url, $opts);
+            return true;
+        } catch (GuzzleException $e) {
+            $ctx = method_exists($e, 'getHandlerContext') ? $e->getHandlerContext() : [];
+            // 已成功建立连接并发出请求，只是读取响应超时(28)，视为发送成功
+            if (($ctx['errno'] ?? 0) === 28 && ($ctx['connect_time'] ?? 0) > 0) {
+                return true;
+            }
             return false;
         }
-        stream_set_timeout($fp, 10);
-        $out = "{$method} {$parts['path']}{$parts['query']} HTTP/1.1\r\n";
-        $out .= "Host: {$parts['host']}\r\n";
-        $out .= "Content-Type: application/x-www-form-urlencoded\r\n";
-        $out .= "Content-Length: " . strlen($post_string) . "\r\n";
-        $out .= "Connection: Close\r\n\r\n";
-        if ($post_string !== '') {
-            $out .= $post_string;
-        }
-        fwrite($fp, $out);
-        fclose($fp);
-        return true;
     }
 
     /**
@@ -294,16 +169,18 @@ class Http
     public static function sendToBrowser($file, $delaftersend = true, $exitaftersend = true)
     {
         if (file_exists($file) && is_readable($file)) {
+            $name = basename($file);
             header('Content-Description: File Transfer');
             header('Content-Type: application/octet-stream');
-            // 修复：Content-Disposition 格式不规范，去掉多余空格
-            header('Content-Disposition: attachment; filename="' . basename($file) . '"');
+            header('Content-Disposition: attachment; filename="' . addslashes($name) . '"; filename*=UTF-8\'\'' . rawurlencode($name));
             header('Content-Transfer-Encoding: binary');
             header('Expires: 0');
             header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
             header('Pragma: public');
             header('Content-Length: ' . filesize($file));
-            ob_clean();
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
             flush();
             readfile($file);
             if ($delaftersend) {
@@ -313,5 +190,130 @@ class Http
                 exit;
             }
         }
+    }
+
+    /**
+     * 拼接 GET 查询串
+     */
+    protected static function appendQuery($url, $params)
+    {
+        $query = is_array($params) ? http_build_query($params) : (string)$params;
+        if ($query === '') {
+            return $url;
+        }
+        return $url . (strpos($url, '?') !== false ? '&' : '?') . $query;
+    }
+
+    /**
+     * 根据参数类型设置请求体
+     */
+    protected static function applyBody(array $opts, $params)
+    {
+        if (is_array($params)) {
+            if (!$params) {
+                return $opts;
+            }
+            $hasFile = false;
+            foreach ($params as $v) {
+                if ($v instanceof \CURLFile) {
+                    $hasFile = true;
+                    break;
+                }
+            }
+            if ($hasFile) {
+                // 含文件上传 => multipart/form-data
+                $multipart = [];
+                foreach ($params as $name => $value) {
+                    if ($value instanceof \CURLFile) {
+                        $multipart[] = [
+                            'name'     => $name,
+                            'contents' => fopen($value->getFilename(), 'r'),
+                            'filename' => $value->getPostFilename() ?: basename($value->getFilename()),
+                            'headers'  => $value->getMimeType() ? ['Content-Type' => $value->getMimeType()] : [],
+                        ];
+                    } else {
+                        $multipart[] = ['name' => $name, 'contents' => (string)$value];
+                    }
+                }
+                $opts['multipart'] = $multipart;
+            } else {
+                $opts['form_params'] = $params; // 自动 http_build_query，支持嵌套数组
+            }
+        } elseif ($params !== null && $params !== '') {
+            $opts['body'] = $params; // 原始字符串（如 JSON / XML）
+            $hasCT = false;
+            foreach (array_keys($opts['headers'] ?? []) as $h) {
+                if (strcasecmp($h, 'Content-Type') === 0) {
+                    $hasCT = true;
+                    break;
+                }
+            }
+            if (!$hasCT) {
+                $opts['headers']['Content-Type'] = 'application/x-www-form-urlencoded';
+            }
+        }
+        return $opts;
+    }
+
+    /**
+     * 将旧的 CURLOPT_* 选项转换为 Guzzle 选项（兼容旧调用方式）
+     * - 字符串键：视为 Guzzle 原生选项，直接使用
+     * - 整型键：常用项转换为 Guzzle 选项，其余透传到 'curl' 选项
+     */
+    protected static function normalizeOptions(array $options)
+    {
+        $guzzle = [];
+        $headers = [];
+
+        foreach ($options as $key => $value) {
+            if (!is_int($key)) {
+                $guzzle[$key] = $value;
+                continue;
+            }
+            switch ($key) {
+                case CURLOPT_TIMEOUT:
+                    $guzzle['timeout'] = $value;
+                    break;
+                case CURLOPT_CONNECTTIMEOUT:
+                    $guzzle['connect_timeout'] = $value;
+                    break;
+                case CURLOPT_USERAGENT:
+                    $headers['User-Agent'] = $value;
+                    break;
+                case CURLOPT_REFERER:
+                    $headers['Referer'] = $value;
+                    break;
+                case CURLOPT_COOKIE:
+                    $headers['Cookie'] = $value;
+                    break;
+                case CURLOPT_HTTPHEADER:
+                    foreach ((array)$value as $line) {
+                        if (strpos($line, ':') !== false) {
+                            list($name, $val) = explode(':', $line, 2);
+                            $headers[trim($name)] = trim($val);
+                        }
+                    }
+                    break;
+                case CURLOPT_FOLLOWLOCATION:
+                    $guzzle['allow_redirects'] = (bool)$value;
+                    break;
+                case CURLOPT_SSL_VERIFYPEER:
+                    $guzzle['verify'] = (bool)$value;
+                    break;
+                case CURLOPT_CAINFO:
+                    $guzzle['verify'] = $value;
+                    break;
+                case CURLOPT_PROXY:
+                    $guzzle['proxy'] = $value;
+                    break;
+                default:
+                    $guzzle['curl'][$key] = $value;
+            }
+        }
+
+        if ($headers) {
+            $guzzle['headers'] = $headers + ($guzzle['headers'] ?? []);
+        }
+        return $guzzle;
     }
 }
