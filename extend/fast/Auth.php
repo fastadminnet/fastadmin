@@ -106,10 +106,14 @@ class Auth
             } else {
                 $name = [$name];
             }
+        } elseif (is_array($name)) {
+            $name = array_map(function ($item) {
+                return is_string($item) ? strtolower($item) : $item;
+            }, $name);
         }
         $list = []; //保存验证通过的规则名
         if ('url' == $mode) {
-            $REQUEST = unserialize(strtolower(serialize($this->request->param())));
+            $REQUEST = $this->arrayToLower($this->request->param());
         }
         foreach ($rulelist as $rule) {
             $query = preg_replace('/^.+\?/U', '', $rule);
@@ -157,7 +161,8 @@ class Auth
             ->alias('aga')
             ->join('__' . strtoupper($this->config['auth_group']) . '__ ag', 'aga.group_id = ag.id', 'LEFT')
             ->field('aga.uid,aga.group_id,ag.id,ag.pid,ag.name,ag.rules')
-            ->where("aga.uid='{$uid}' and ag.status='normal'")
+            ->where('aga.uid', $uid)
+            ->where('ag.status', 'normal')
             ->select();
         $groups[$uid] = $user_groups ?: [];
         return $groups[$uid];
@@ -238,9 +243,11 @@ class Auth
         $groups = $this->getGroups($uid);
         $ids = []; //保存用户所属用户组设置的所有权限规则id
         foreach ($groups as $g) {
-            $ids = array_merge($ids, explode(',', trim($g['rules'], ',')));
+            $ids = array_merge($ids, explode(',', trim((string)$g['rules'], ',')));
         }
-        $ids = array_unique($ids);
+        $ids = array_values(array_filter(array_unique($ids), function ($id) {
+            return $id !== '' && $id !== null;
+        }));
         return $ids;
     }
 
@@ -261,5 +268,22 @@ class Auth
         }
 
         return $user_info[$uid];
+    }
+
+    /**
+     * 递归将数组键与字符串值转为小写（替代 serialize/unserialize 写法）
+     * @param mixed $value
+     * @return mixed
+     */
+    protected function arrayToLower($value)
+    {
+        if (is_array($value)) {
+            $result = [];
+            foreach ($value as $key => $item) {
+                $result[is_string($key) ? strtolower($key) : $key] = $this->arrayToLower($item);
+            }
+            return $result;
+        }
+        return is_string($value) ? strtolower($value) : $value;
     }
 }
