@@ -18,11 +18,45 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
             exportTypes: ['json', 'xml', 'csv', 'txt', 'doc', 'excel'],
             exportOptions: {
                 fileName: 'export_' + Moment().format("YYYY-MM-DD"),
-                preventInjection: false,
+                htmlContent: false,
                 mso: {
                     onMsoNumberFormat: function (cell, row, col) {
-                        return !isNaN($(cell).text()) ? '\\@' : '';
-                    },
+                        var text = $(cell).text().trim();
+                        return text !== '' && !isNaN(text) ? '\\@' : '';
+                    }
+                },
+                onCellHtmlData: function (cell, row, col, html) {
+                    var text = cell.text();
+
+                    var path = location.pathname.match(/\/[^\/]+/)[0];
+                    path = path.indexOf(".php") > -1 ? path : '';
+                    if (cell.is("th")) {
+                        return text;
+                    } else if ($("input", cell).length > 0) {
+                        var inputArr = [];
+                        $("input", cell).each(function (key, item) {
+                            inputArr.push($(item).val());
+                        });
+                        return inputArr.join(",");
+                    } else if ($(">a", cell).length > 0) {
+                        var anchorArr = [];
+                        $(">a", cell).each(function (key, item) {
+                            if (html.match(/ajax\/icon\?suffix=/)) {
+                                anchorArr.push($(item).attr("href"));
+                            } else if ($(item).find("i.fa-toggle-on").length > 0) {
+                                anchorArr.push($(item).data("value"));
+                            } else {
+                                if ($(">img", item).length > 0 && !$.fn.bootstrapTable.defaults.exportOptions.htmlContent) {
+                                    anchorArr.push($(">img", item).prop("src").replace(new RegExp(path, "g"), ''));
+                                } else {
+                                    anchorArr.push($(item).html().replace(new RegExp(path, "g"), ''));
+                                }
+                            }
+                        });
+                        return anchorArr.join(",");
+                    } else {
+                        return html.replace(new RegExp(path, "g"), '');
+                    }
                 },
                 ignoreColumn: [0, 'operate'] //默认不导出第一列(checkbox)与操作(operate)列
             },
@@ -34,7 +68,9 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
             singleSelect: false, //是否启用单选
             showRefresh: false,
             showJumpto: true,
-            locale: Config.language === 'zh-cn' ? 'zh-CN' : 'en-US',
+            locale: Config.language === 'en' ? 'en-US' : Config.language.replace(/\-(\w+)$/, function (value) {
+                return value.toUpperCase();
+            }),
             showToggle: true,
             showColumns: true,
             pk: 'id',
@@ -137,7 +173,9 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                 var _onPageListChange = $.fn.bootstrapTable.Constructor.prototype.onPageListChange;
                 $.fn.bootstrapTable.Constructor.prototype.onPageListChange = function () {
                     _onPageListChange.apply(this, Array.prototype.slice.apply(arguments));
-                    localStorage.setItem(Table.api.pagesizeKey(this), this.options.pageSize);
+                    if (!isNaN(this.options.pageSize)) {
+                        localStorage.setItem(Table.api.pagesizeKey(this), this.options.pageSize);
+                    }
                     return false;
                 };
                 // 修复：pageSize为All时initServer取totalRows作为limit，首次为0、刷新后为上次响应的总数，
@@ -240,7 +278,13 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                 if (options.dblClickToEdit) {
                     //当双击单元格时
                     table.on('dbl-click-row.bs.table', function (e, row, element, field) {
-                        $(Table.config.editonebtn, element).trigger("click");
+                        var editone = $(Table.config.editonebtn, element);
+                        if (editone.length > 0) {
+                            editone.trigger("click");
+                        } else if (options.extend.edit_url) {
+                            // 判断是否允许双击编辑
+                            Table.api.events.operate['click .btn-editone'].call(element, e, undefined, row, element.index());
+                        }
                     });
                 }
                 //渲染内容前
@@ -367,7 +411,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         if ($(".export .exporttips").length === 0) {
                             $(".export .dropdown-menu").prepend("<li class='exporttips alert alert-warning-light mb-0 no-border p-2'></li>")
                         }
-                        $(".export .exporttips").html("导出记录：" + (selectedIds.length > 0 ? "选中" : "全部"));
+                        $(".export .exporttips").html("导出记录：" + (selectedIds.length > 0 ? "仅选中" : "全部"));
 
                     }
                     $(Table.config.disabledbtn, toolbar).toggleClass('disabled', !options.selectedIds.length);
@@ -535,8 +579,9 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                                     pid: pid,
                                     field: Table.config.dragsortfield,
                                     orderway: options.sortOrder,
-                                    table: options.extend.table,
-                                    pk: options.pk
+                                    table: options.extend.table || '',
+                                    pk: options.pk,
+                                    controllername: Config.controllername || ''
                                 }
                             };
                             Fast.api.ajax(params, function (data, ret) {
@@ -565,10 +610,36 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                     table.bootstrapTable($(this).prop("checked") ? 'checkBy' : 'uncheckBy', {field: options.pk, values: [ids]});
                 });
                 table.on("click", "[data-id].btn-change", function (e) {
+                    var that = this;
                     e.preventDefault();
                     var changer = $.proxy(function () {
                         Table.api.multi($(this).data("action") ? $(this).data("action") : '', [$(this).data("id")], table, this);
                     }, this);
+
+                    var unknownSpan = $(this).find(".switcher-unknown-val");
+                    if (unknownSpan.length > 0) {
+                        var field = $(this).data("field");
+                        var yes = $(this).data("yes");
+                        var no = $(this).data("no");
+                        Layer.alert(__('Please select switch status'), {
+                            icon: 0,
+                            title: __('Warning'),
+                            btn: [__('Switch status on'), __('Switch status off')],
+                            btn1: function (index) {
+                                unknownSpan.replaceWith('<i class="fa fa-toggle-on text-success fa-2x"></i>')
+                                $(that).data("params", field + "=" + yes);
+                                changer();
+                                Layer.close(index);
+                            },
+                            btn2: function (index) {
+                                unknownSpan.replaceWith('<i class="fa fa-toggle-on text-success fa-flip-horizontal text-gray fa-2x"></i>');
+                                $(that).data("params", field + "=" + no);
+                                changer();
+                                Layer.close(index);
+                            }
+                        });
+                        return false;
+                    }
                     if (typeof $(this).data("confirm") !== 'undefined') {
                         Layer.confirm($(this).data("confirm"), function (index) {
                             changer();
@@ -720,7 +791,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         if (top + 154 > $(window).height()) {
                             top = top - 154;
                         }
-                        if ($(window).width() < 480) {
+                        if (left < 0 || $(window).width() < 480) {
                             top = left = undefined;
                         }
                         Layer.confirm(
@@ -824,13 +895,14 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                     }
                     value = row[this.field] || value;
                     value = value == null || value.length === 0 ? '' : value.toString();
+                    this.searchList = $.fn.bootstrapTable.utils.combineSearchList(this.searchList);
                     var keys = typeof this.searchList === 'object' ? Object.keys(this.searchList) : [];
-                    var index = keys.indexOf(value);
+                    var keyIndex = keys.indexOf(value);
                     var color = value && typeof custom[value] !== 'undefined' ? custom[value] : null;
                     var display = index > -1 ? this.searchList[value] : null;
                     var icon = typeof this.icon !== 'undefined' ? this.icon : null;
                     if (!color) {
-                        color = index > -1 && typeof colorArr[index] !== 'undefined' ? colorArr[index] : 'primary';
+                        color = keyIndex > -1 && typeof colorArr[keyIndex] !== 'undefined' ? colorArr[keyIndex] : 'primary';
                     }
                     if (!display) {
                         display = __(value.charAt(0).toUpperCase() + value.slice(1));
@@ -859,8 +931,12 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                     if (typeof this.disable !== "undefined") {
                         disable = typeof this.disable === "function" ? this.disable.call(this, value, row, index) : this.disable;
                     }
-                    return "<a href='javascript:;' data-toggle='tooltip' title='" + __('Click to toggle') + "' class='btn-change " + (disable ? 'btn disabled no-padding' : '') + "' data-index='" + index + "' data-id='"
-                        + row[pk] + "' " + (url ? "data-url='" + url + "'" : "") + (confirm ? "data-confirm='" + confirm + "'" : "") + " data-params='" + this.field + "=" + (value == yes ? no : yes) + "'><i class='fa fa-toggle-on text-success text-" + color + " " + (value == yes ? '' : 'fa-flip-horizontal text-gray') + " fa-2x'></i></a>";
+                    var isUnknown = yes == value || no == value ? false : true;
+                    var html = isUnknown
+                        ? '<span class="switcher-unknown-val" data-toggle="tooltip" title="' + __('Status unknown, please manually change the status') + '"><i class="fa fa-question-circle text-warning"></i></span>'
+                        : '<i class="fa fa-toggle-on text-success text-' + color + ' ' + (value == yes ? '' : 'fa-flip-horizontal text-gray') + ' fa-2x"></i>';
+                    return "<a href='javascript:;' " + (isUnknown ? "" : "data-toggle='tooltip' title='" + __('Click to toggle') + "'") + " data-value='" + value + "' data-field='" + this.field + "' data-yes='" + yes + "' data-no='" + no + "' class='btn-change " + (disable ? 'btn disabled no-padding' : '') + "' data-index='" + index + "' data-id='"
+                        + row[pk] + "' " + (url ? "data-url='" + url + "'" : "") + (confirm ? "data-confirm='" + confirm + "'" : "") + " data-params='" + this.field + "=" + (isUnknown ? value : (value == yes ? no : yes)) + "'>" + html + "</a>";
                 },
                 url: function (value, row, index) {
                     value = value == null || value.length === 0 ? '' : value.toString();
@@ -903,25 +979,9 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         value = Fast.api.escape(customValue);
                         field = this.customField;
                     }
-                    if (typeof that.searchList === 'object' && typeof that.searchList.then === 'function') {
-                        $.when(that.searchList).done(function (ret) {
-                            if (ret.data && ret.data.searchlist && $.isArray(ret.data.searchlist)) {
-                                that.searchList = ret.data.searchlist;
-                            } else if (ret.constructor === Array || ret.constructor === Object) {
-                                that.searchList = ret;
-                            }
-                        })
-                    }
-                    if (typeof that.searchList === 'object' && typeof that.custom === 'undefined') {
-                        var i = 0;
-                        var searchValues = Object.values(colorArr);
-                        $.each(that.searchList, function (key, val) {
-                            if (typeof colorArr[key] == 'undefined') {
-                                colorArr[key] = searchValues[i];
-                                i = typeof searchValues[i + 1] === 'undefined' ? 0 : i + 1;
-                            }
-                        });
-                    }
+
+                    //优化searchList
+                    that.searchList = $.fn.bootstrapTable.utils.combineSearchList(that.searchList);
 
                     //渲染Flag
                     var html = [];
@@ -932,7 +992,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         if (value === '')
                             return true;
                         color = value && typeof colorArr[value] !== 'undefined' ? colorArr[value] : 'primary';
-                        display = typeof that.searchList !== 'undefined' && typeof that.searchList[value] !== 'undefined' ? that.searchList[value] : __(value.charAt(0).toUpperCase() + value.slice(1));
+                        display = typeof that.searchList[value] !== 'undefined' ? that.searchList[value] : __(value.charAt(0).toUpperCase() + value.slice(1));
                         value = Fast.api.escape(value);
                         display = Fast.api.escape(display);
                         label = '<span class="label label-' + color + '">' + display + '</span>';

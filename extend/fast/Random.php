@@ -90,15 +90,27 @@ class Random
     }
 
     /**
+     * 生成随机用户名
+     *
+     * @return string
+     * @throws \Exception 系统熵源不可用时抛出
+     */
+    public static function username(): string
+    {
+        return 'user_' . bin2hex(random_bytes(8));
+    }
+
+    /**
      * 生成 UUID v4 字符串（8-4-4-4-12，小写带连字符）
      *
      * 由 random_bytes 直接构造，输出格式与 ramsey/uuid 的 uuid4()->toString() 一致，
      * 但不再依赖外部包。
      *
+     * @param string $tag 兼容旧调用的标识参数，不参与随机数生成
      * @return string
      * @throws \Exception 系统熵源不可用时抛出
      */
-    public static function uuid(): string
+    public static function uuid($tag = ''): string
     {
         $bytes = random_bytes(16);
 

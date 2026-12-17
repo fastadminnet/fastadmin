@@ -53,6 +53,7 @@
         if (that.options.searchFormTemplate) {
             return Template(that.options.searchFormTemplate, {columns: pColumns, table: that});
         }
+        var columnClass = typeof that.options.commonSearchColumnClass === 'undefined' ? 'col-xs-12 col-sm-6 col-md-4 col-lg-3' : that.options.commonSearchColumnClass;
         var htmlForm = [];
         htmlForm.push(sprintf('<form class="form-horizontal form-commonsearch" novalidate method="post" action="%s" >', that.options.actionForm));
         htmlForm.push('<fieldset>');
@@ -70,7 +71,7 @@
                 vObjCol.operate = renderDefault && operate ? operate : (typeof vObjCol.operate === 'undefined' ? '=' : vObjCol.operate);
                 ColumnsForSearch.push(vObjCol);
 
-                htmlForm.push('<div class="form-group col-xs-12 col-sm-6 col-md-4 col-lg-3">');
+                htmlForm.push(sprintf('<div class="form-group %s %s">', columnClass, (typeof vObjCol.searchVisible === 'undefined' || vObjCol.searchVisible) ? '' : 'hidden'));
                 htmlForm.push(sprintf('<label for="%s" class="control-label col-xs-4">%s</label>', vObjCol.field, vObjCol.title));
                 htmlForm.push('<div class="col-xs-8">');
 
@@ -86,24 +87,21 @@
                     if (typeof vObjCol.searchList === 'function') {
                         htmlForm.push(vObjCol.searchList.call(this, vObjCol));
                     } else {
-                        var optionList = [sprintf('<option value="">%s</option>', that.options.formatCommonChoose())];
-                        if (typeof vObjCol.searchList === 'object' && typeof vObjCol.searchList.then === 'function') {
+                        var optionList = createOptionList(vObjCol.searchList, vObjCol, that);
+                        htmlForm.push(sprintf('<select class="%s" name="%s" %s %s>%s</select>', addClass, vObjCol.field, style, extend, optionList.join('')));
+                        // 异步searchList在选项加载完成后回填
+                        if (vObjCol.searchList && typeof vObjCol.searchList === 'object' && typeof vObjCol.searchList.then === 'function') {
                             (function (vObjCol, that) {
                                 $.when(vObjCol.searchList).done(function (ret) {
-                                    var searchList = [];
-                                    if (ret.data && ret.data.searchlist && $.isArray(ret.data.searchlist)) {
+                                    var searchList = ret;
+                                    if (ret && ret.data && $.isArray(ret.data.searchlist)) {
                                         searchList = ret.data.searchlist;
-                                    } else if (ret.constructor === Array || ret.constructor === Object) {
-                                        searchList = ret;
                                     }
                                     var optionList = createOptionList(searchList, vObjCol, that);
                                     $("form.form-commonsearch select[name='" + vObjCol.field + "']", that.$container).html(optionList.join('')).trigger("change");
                                 });
                             })(vObjCol, that);
-                        } else {
-                            optionList = createOptionList(vObjCol.searchList, vObjCol, that);
                         }
-                        htmlForm.push(sprintf('<select class="%s" name="%s" %s %s>%s</select>', addClass, vObjCol.field, style, extend, optionList.join('')));
                     }
                 } else {
                     var placeholder = typeof vObjCol.placeholder === 'undefined' ? vObjCol.title : vObjCol.placeholder;
@@ -127,7 +125,7 @@
                 htmlForm.push('</div>');
             }
         }
-        htmlForm.push('<div class="form-group col-xs-12 col-sm-6 col-md-4 col-lg-3">');
+        htmlForm.push('<div class="form-group ' + columnClass + '">');
         htmlForm.push(createFormBtn(that).join(''));
         htmlForm.push('</div>');
         htmlForm.push('</div>');
@@ -149,16 +147,10 @@
     };
 
     var createOptionList = function (searchList, vObjCol, that) {
-        var isArray = searchList.constructor === Array;
         var optionList = [];
         optionList.push(sprintf('<option value="">%s</option>', that.options.formatCommonChoose()));
+        searchList = $.fn.bootstrapTable.utils.combineSearchList(searchList);
         $.each(searchList, function (key, value) {
-            if (value.constructor === Object) {
-                key = value.id;
-                value = value.name;
-            } else {
-                key = isArray ? value : key;
-            }
             optionList.push(sprintf("<option value='" + Fast.api.escape(key) + "' %s>" + Fast.api.escape(value) + "</option>", key == vObjCol.defaultValue ? 'selected' : ''));
         });
         return optionList;
@@ -217,6 +209,21 @@
             op[name] = sym;
             filter[name] = value;
         });
+        if (that.options.searchCountTips || that.options.searchBtnBg) {
+            var count = 0;
+            $.each(filter, function (key, value) {
+                if ((value === '' || value == null || ($.isArray(value) && value.length === 0))) {
+                    return true;
+                }
+                count++;
+            });
+            if (that.options.searchCountTips) {
+                that.$toolbar.find(".btn-commonsearch > span").text(count).toggleClass("hidden", count === 0);
+            }
+            if (that.options.searchBtnBg) {
+                that.$toolbar.find(".btn-commonsearch").toggleClass("searching", count !== 0);
+            }
+        }
         return {op: op, filter: filter};
     };
 
@@ -246,6 +253,8 @@
         actionForm: "",
         searchFormTemplate: "",
         searchFormVisible: true,
+        searchBtnBg: true,
+        searchCountTips: false,
         searchClass: 'searchit',
         showSearch: true,
         renderDefault: true,
@@ -291,6 +300,32 @@
         _load = BootstrapTable.prototype.load,
         _initSearch = BootstrapTable.prototype.initSearch;
 
+    // 定义通用searchList处理方法
+    $.fn.bootstrapTable.utils.combineSearchList = function (list) {
+        var searchList = {};
+
+        if (typeof list === 'undefined' || list === null) {
+            return searchList;
+        }
+        if (typeof list === 'function') {
+            list = list();
+        }
+        // 异步searchList由调用方在回调中处理，旧版自定义搜索栏返回字符串时直接忽略
+        if (typeof list === 'string' || (typeof list === 'object' && typeof list.then === 'function')) {
+            return searchList;
+        }
+        var isArray = list.constructor === Array;
+        $.each(list, function (key, val) {
+            if (typeof val !== 'undefined' && val && val.constructor === Object) {
+                key = val.id;
+                val = val.name;
+            } else {
+                key = isArray ? val : key;
+            }
+            searchList[key] = val;
+        });
+        return searchList;
+    };
     BootstrapTable.prototype.initHeader = function () {
         _initHeader.apply(this, Array.prototype.slice.apply(arguments));
         this.$header.find('th[data-field]').each(function (i) {
@@ -313,8 +348,11 @@
             html = [];
         if (that.options.showSearch) {
             html.push(sprintf('<div class="columns-%s pull-%s" style="margin-top:10px;margin-bottom:10px;">', this.options.buttonsAlign, this.options.buttonsAlign));
-            html.push(sprintf('<button class="btn btn-default%s' + '" type="button" name="commonSearch" title="%s">', that.options.iconSize === undefined ? '' : ' btn-' + that.options.iconSize, that.options.formatCommonSearch()));
-            html.push(sprintf('<i class="%s %s"></i>', that.options.iconsPrefix, that.options.icons.commonSearchIcon))
+            html.push(sprintf('<button class="btn btn-default btn-commonsearch %s' + '" type="button" name="commonSearch" title="%s">', that.options.iconSize === undefined ? '' : ' btn-' + that.options.iconSize, that.options.formatCommonSearch()));
+            if (that.options.searchCountTips) {
+                html.push(sprintf('<span class="label label-danger hidden">0</span>'));
+            }
+            html.push(sprintf('<i class="%s %s"></i>', that.options.iconsPrefix, that.options.icons.commonSearchIcon));
             html.push('</button></div>');
         }
         if (that.$toolbar.find(".pull-right").length > 0) {

@@ -493,20 +493,20 @@ class Crud extends Command
                     //关联模式
                     'relationFields'        => isset($relationFields[$index]) ? explode(',', $relationFields[$index]) : [],
                     //关联模式
-                    'relationMode'          => isset($relationMode[$index]) ? $relationMode[$index] : 'belongsto',
+                    'relationMode'          => $relationMode[$index] ?? 'belongsto',
                     //关联模型控制器
-                    'relationController'    => isset($relationController[$index]) ? $relationController[$index] : '',
+                    'relationController'    => $relationController[$index] ?? '',
                     //关联表外键
-                    'relationForeignKey'    => isset($relationForeignKey[$index]) ? $relationForeignKey[$index] : '',
+                    'relationForeignKey'    => $relationForeignKey[$index] ?? '',
                     //关联表主键
-                    'relationPrimaryKey'    => isset($relationPrimaryKey[$index]) ? $relationPrimaryKey[$index] : '',
+                    'relationPrimaryKey'    => $relationPrimaryKey[$index] ?? '',
                 ];
             }
         }
 
         //根据表名匹配对应的Fontawesome图标
-        $iconPath = ROOT_PATH . str_replace('/', DS, '/public/assets/libs/font-awesome/less/variables.less');
-        $iconName = is_file($iconPath) && stripos(file_get_contents($iconPath), '@fa-var-' . $table . ':') ? 'fa fa-' . $table : 'fa fa-circle-o';
+        $iconPath = ROOT_PATH . str_replace('/', DS, '/public/assets/libs/font-awesome/css/font-awesome.css');
+        $iconName = is_file($iconPath) && stripos(file_get_contents($iconPath), '.fa-' . $table . ' {') ? 'fa fa-' . $table : 'fa fa-circle-o';
 
         //控制器
         list($controllerNamespace, $controllerName, $controllerFile, $controllerArr) = $this->getControllerData($moduleName, $controller, $table);
@@ -711,6 +711,7 @@ class Crud extends Command
             $getAttrArr = [];
             $getEnumArr = [];
             $appendAttrList = [];
+            $typeDefineList = [];
             $controllerAssignList = [];
             $headingHtml = '{:build_heading()}';
             $controllerImport = '';
@@ -743,10 +744,17 @@ class Crud extends Command
                 if ($v['COLUMN_COMMENT'] != '') {
                     $langList[] = $this->getLangItem($field, $v['COLUMN_COMMENT']);
                 }
-                $inputType = '';
+
+                $inputType = $this->getFieldType($v);
+
+                // 强制类型转换
+                if ($inputType === 'number' && $v['DATA_TYPE'] == 'bigint') {
+                    $typeDefineList[] = <<<EOD
+        '{$field}' => 'string'
+EOD;
+                }
                 //保留字段不能修改和添加
                 if ($v['COLUMN_KEY'] != 'PRI' && !in_array($field, $this->reservedField) && !in_array($field, $this->ignoreFields)) {
-                    $inputType = $this->getFieldType($v);
 
                     // 如果是number类型时增加一个步长
                     $step = $inputType == 'number' && $v['NUMERIC_SCALE'] > 0 ? "0." . str_repeat(0, $v['NUMERIC_SCALE'] - 1) . "1" : 0;
@@ -755,6 +763,13 @@ class Crud extends Command
                     $cssClassArr = ['form-control'];
                     $fieldName = "row[{$field}]";
                     $defaultValue = $v['COLUMN_DEFAULT'];
+
+                    $defaultValue = $defaultValue === 'NULL' ? '' : (string)$defaultValue;
+                    if (preg_match("/^'.*'$/", $defaultValue) && strlen($defaultValue) >= 2) {
+                        // 去掉首尾单引号
+                        $defaultValue = substr($defaultValue, 1, -1);
+                    }
+
                     $editValue = "{\$row.{$field}|htmlentities}";
                     // 如果默认值非null,则是一个必选项
                     if ($v['IS_NULLABLE'] == 'NO') {
@@ -868,8 +883,8 @@ class Crud extends Command
                             $itemArr = [$yes => 'Yes', $no => 'No'];
                         }
                         $stateNoClass = 'fa-flip-horizontal text-gray';
-                        $formAddElement = $this->getReplacedStub('html/' . $inputType, ['field' => $field, 'fieldName' => $fieldName, 'fieldYes' => $yes, 'fieldNo' => $no, 'attrStr' => Form::attributes($attrArr), 'fieldValue' => $defaultValue, 'fieldSwitchClass' => $defaultValue == $no ? $stateNoClass : '']);
-                        $formEditElement = $this->getReplacedStub('html/' . $inputType, ['field' => $field, 'fieldName' => $fieldName, 'fieldYes' => $yes, 'fieldNo' => $no, 'attrStr' => Form::attributes($attrArr), 'fieldValue' => "{\$row.{$field}}", 'fieldSwitchClass' => "{eq name=\"\$row.{$field}\" value=\"{$no}\"}fa-flip-horizontal text-gray{/eq}"]);
+                        $formAddElement = $this->getReplacedStub('html/' . $inputType, ['field' => $field, 'fieldName' => $fieldName, 'fieldYes' => $yes, 'fieldNo' => $no, 'attrStr' => Form::attributes($attrArr), 'fieldValue' => $defaultValue, 'fieldSwitchClass' => $defaultValue == $yes ? '' : $stateNoClass]);
+                        $formEditElement = $this->getReplacedStub('html/' . $inputType . '-edit', ['field' => $field, 'fieldName' => $fieldName, 'fieldYes' => $yes, 'fieldNo' => $no, 'attrStr' => Form::attributes($attrArr), 'fieldValue' => "{\$row.{$field}}", 'fieldSwitchClass' => "{neq name=\"\$row.{$field}\" value=\"{$yes}\"}fa-flip-horizontal text-gray{/neq}"]);
                     } elseif ($inputType == 'citypicker') {
                         $attrArr['class'] = implode(' ', $cssClassArr);
                         $attrArr['data-toggle'] = "city-picker";
@@ -990,7 +1005,7 @@ class Crud extends Command
                 }
 
                 //过滤text类型字段
-                if ($v['DATA_TYPE'] != 'text' && $inputType != 'fieldlist') {
+                if (!preg_match("/text$/i", $v['DATA_TYPE']) && $inputType != 'fieldlist') {
                     //主键
                     if ($v['COLUMN_KEY'] == 'PRI' && !$priDefined) {
                         $priDefined = true;
@@ -1055,7 +1070,7 @@ class Crud extends Command
                     }
 
                     //过滤text类型字段
-                    if ($v['DATA_TYPE'] != 'text') {
+                    if (!preg_match("/text$/i", $v['DATA_TYPE'])) {
                         //构造JS列信息
                         $javascriptList[] = $this->getJsColumn($relationField, $v['DATA_TYPE'], '', [], $v);
                     }
@@ -1135,6 +1150,7 @@ class Crud extends Command
                 'recyclebinHtml'          => $recyclebinHtml,
                 'visibleFieldList'        => $fields ? "\$row->visible(['" . implode("','", array_filter(in_array($priKey, explode(',', $fields)) ? explode(',', $fields) : explode(',', $priKey . ',' . $fields))) . "']);" : '',
                 'appendAttrList'          => implode(",\n", $appendAttrList),
+                'typeDefineList'          => implode(",\n", $typeDefineList),
                 'getEnumList'             => implode("\n\n", $getEnumArr),
                 'getAttrList'             => implode("\n\n", $getAttrArr),
                 'setAttrList'             => implode("\n\n", $setAttrArr),
@@ -1235,7 +1251,7 @@ class Crud extends Command
         $output->info("Build Successed");
     }
 
-    protected function getEnum(&$getEnum, &$controllerAssignList, $field, $itemArr = '', $inputType = '')
+    protected function getEnum(&$getEnum, &$controllerAssignList, $field, $itemArr = [], $inputType = '')
     {
         if (!in_array($inputType, ['datetime', 'select', 'multiple', 'checkbox', 'radio'])) {
             return;
@@ -1273,6 +1289,7 @@ EOD;
             return;
         }
         $attrField = ucfirst($this->getCamelizeName($field));
+        $return = '';
         if ($inputType == 'datetime') {
             $return = <<<EOD
 return \$value === '' ? null : (\$value && !is_numeric(\$value) ? strtotime(\$value) : \$value);
@@ -1312,6 +1329,7 @@ EOD;
                     $iterator = new \FilesystemIterator($parentDir);
                     $isDirEmpty = !$iterator->valid();
                     if ($isDirEmpty) {
+                        unset($iterator);
                         rmdir($parentDir);
                         $parentDir = dirname($parentDir);
                     } else {
@@ -1553,6 +1571,7 @@ EOD;
                 $valArr = explode('=', $v);
                 if (count($valArr) == 2) {
                     list($key, $value) = $valArr;
+                    $key = trim($key);
                     $itemArr[$key] = $field . ' ' . $key;
                 }
             }
@@ -1627,11 +1646,11 @@ EOD;
             $inputType = "datetimerange";
         }
         // 指定后缀结尾JSON配置
-        if ($this->isMatchSuffix($fieldsName, $this->jsonSuffix) && ($v['DATA_TYPE'] == 'varchar' || $v['DATA_TYPE'] == 'text')) {
+        if ($this->isMatchSuffix($fieldsName, $this->jsonSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match("/text$/i", $v['DATA_TYPE']))) {
             $inputType = "fieldlist";
         }
         // 指定后缀结尾标签配置
-        if ($this->isMatchSuffix($fieldsName, $this->tagSuffix) && ($v['DATA_TYPE'] == 'varchar' || $v['DATA_TYPE'] == 'text')) {
+        if ($this->isMatchSuffix($fieldsName, $this->tagSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match("/text$/i", $v['DATA_TYPE']))) {
             $inputType = "tagsinput";
         }
         return $inputType;
@@ -1715,7 +1734,22 @@ EOD;
     {
         $lang = mb_ucfirst($field);
         $formatter = '';
-        foreach ($this->fieldFormatterSuffix as $k => $v) {
+        $fieldFormatterSuffix = $this->fieldFormatterSuffix;
+        foreach (['switch', 'image', 'file', 'tag', 'intDate'] as $index => $item) {
+            $property = $item . (in_array($item, ['image', 'file']) ? 'Field' : 'Suffix');
+            if (!isset($this->$property) || !$this->isMatchSuffix($field, $this->$property)) {
+                continue;
+            }
+            if ($item == 'intDate') {
+                $fieldFormatterSuffix[$field] = ['type' => ['int', 'bigint', 'timestamp'], 'name' => 'datetime'];
+            } else if (in_array($item, ['image', 'file'])) {
+                $fieldFormatterSuffix[$field] = $this->fieldFormatterSuffix[$item . (preg_match("/s$/i", $field) ? 's' : '')];
+            } else {
+                $fieldFormatterSuffix[$field] = $this->fieldFormatterSuffix[$item];
+            }
+            break;
+        }
+        foreach ($fieldFormatterSuffix as $k => $v) {
             if (preg_match("/{$k}$/i", $field)) {
                 if (is_array($v)) {
                     if (in_array($datatype, $v['type'])) {
@@ -1746,7 +1780,13 @@ EOD;
         }
 
         // 文件、图片、权重等字段默认不加入搜索栏，字符串类型默认LIKE
-        $noSearchFiles = ['file$', 'files$', 'image$', 'images$', '^weigh$'];
+        $noSearchFiles = ['file$', 'files$', 'image$', 'images$', '^' . $this->sortField . '$'];
+        $noSearchFiles = array_merge($noSearchFiles, array_map(function ($item) {
+            return $item . '$';
+        }, $this->imageField), array_map(function ($item) {
+            return $item . '$';
+        }, $this->fileField));
+
         if (preg_match("/" . implode('|', $noSearchFiles) . "/i", $field)) {
             $html .= ", operate: false";
         } elseif (in_array($datatype, ['varchar'])) {

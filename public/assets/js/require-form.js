@@ -106,7 +106,7 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                         $('.selectpicker', form).selectpicker();
                         $(form).on("reset", function () {
                             setTimeout(function () {
-                                $('.selectpicker').selectpicker('refresh').trigger("change");
+                                $('.selectpicker', form).selectpicker('refresh').trigger("change");
                             }, 1);
                         });
                     });
@@ -135,8 +135,13 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                         setTimeout(function () {
                             $(".selectpage", form).each(function () {
                                 var selectpage = $(this).data("selectPageObject");
-                                selectpage.elem.hidden.val($(this).val());
-                                $(this).selectPageRefresh();
+                                if ($(this).val()) {
+                                    selectpage.elem.hidden.val($(this).val());
+                                    $(this).selectPageRefresh();
+                                } else {
+                                    $(this).selectPageClear();
+                                }
+                                selectpage.hideResults(selectpage);
                             });
                         }, 1);
                     });
@@ -159,7 +164,7 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                     require(['citypicker'], function () {
                         $(form).on("reset", function () {
                             setTimeout(function () {
-                                $("[data-toggle='city-picker']").citypicker('refresh');
+                                $("[data-toggle='city-picker']", form).citypicker('refresh');
                             }, 1);
                         });
                     });
@@ -279,7 +284,7 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                                     var nums = value === '' ? 0 : value.split(/\,/).length;
                                     var files = data.url !== "" ? data.url.split(/\,/) : [];
                                     $.each(files, function (i, j) {
-                                        var url = Config.upload.fullmode ? Fast.api.cdnurl(j) : j;
+                                        var url = Config.upload.fullmode ? Fast.api.cdnurl(j, true) : j;
                                         urlArr.push(url);
                                     });
                                     if (maxcount > 0) {
@@ -290,9 +295,9 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                                         }
                                     }
                                     var result = urlArr.join(",");
-                                    inputObj.val(result).trigger("change").trigger("validate");
+                                    inputObj.val(result).trigger("change", [data]).trigger("validate");
                                 } else if (input_id) {
-                                    var url = Config.upload.fullmode ? Fast.api.cdnurl(data.url) : data.url;
+                                    var url = Config.upload.fullmode ? Fast.api.cdnurl(data.url, true) : data.url;
                                     $("#" + input_id).val(url).trigger("change").trigger("validate");
                                 }
 
@@ -334,7 +339,7 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                             var keys = Object.keys(Object.values(data)[0] || {});
 
                             var isassociative = !usearray && keys.indexOf("value") > -1 && (keys.length === 1 || (keys.length === 2 && keys.indexOf("key") > -1));
-                            if(isassociative && keys.length ===2){
+                            if (isassociative && keys.length === 2) {
                                 result = {};
                             }
 
@@ -465,6 +470,28 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                     if ($(this).hasClass("disabled")) {
                         return false;
                     }
+                    var input = $(this).prev("input");
+                    var yes = $(this).data("yes");
+                    var no = $(this).data("no");
+                    var unknownSpan = $(this).find(".switcher-unknown-val");
+                    if (unknownSpan.length > 0) {
+                        Layer.alert(__('Please select switch status'), {
+                            icon: 0,
+                            title: __('Warning'),
+                            btn: [__('Switch status on'), __('Switch status off')],
+                            btn1: function (index) {
+                                unknownSpan.replaceWith('<i class="fa fa-toggle-on text-success fa-2x"></i>')
+                                input.val(yes).trigger("change");
+                                Layer.close(index);
+                            },
+                            btn2: function (index) {
+                                unknownSpan.replaceWith('<i class="fa fa-toggle-on text-success fa-flip-horizontal text-gray fa-2x"></i>');
+                                input.val(no).trigger("change");
+                                Layer.close(index);
+                            }
+                        });
+                        return false;
+                    }
                     var switcher = $.proxy(function () {
                         var input = $(this).prev("input");
                         input = $(this).data("input-id") ? $("#" + $(this).data("input-id")) : input;
@@ -513,10 +540,10 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
             tagsinput: function (form) {
                 if ($("[data-role='tagsinput']", form).length > 0) {
                     require(['tagsinput', 'autocomplete'], function () {
-                        $("[data-role='tagsinput']").tagsinput();
+                        $("[data-role='tagsinput']", form).tagsinput();
                         form.on("reset", function () {
                             setTimeout(function () {
-                                $("[data-role='tagsinput']").tagsinput('reset');
+                                $("[data-role='tagsinput']", form).tagsinput('reset');
                             }, 0);
                         });
                     });
@@ -540,7 +567,7 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                 var checkCondition = function (condition) {
                     var conditionArr = condition.split(/&&/);
                     var success = 0;
-                    var baseregex = /^([a-z0-9\_]+)([>|<|=|\!]=?)(.*)$/i, strregex = /^('|")(.*)('|")$/, regregex = /^regex:(.*)$/;
+                    var baseregex = /^([a-z0-9\_\[\]]+)([>|<|=|\!]=?)(.*)$/i, strregex = /^('|")(.*)('|")$/, regregex = /^regex:(.*)$/;
                     // @formatter:off
                     var operator_result = {
                         '>': function (a, b) {
@@ -595,7 +622,15 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                                 operator = 'regex';
                                 value = regmatches[1];
                             }
-                            var chkname = "row[" + name + "]";
+                            var chkname;
+                            if (name.match(/[\[\]]+/)) {
+                                chkname = name;
+                            } else {
+                                chkname = "row[" + name + "]";
+                                if (typeof dataObj[chkname] === 'undefined' && typeof dataObj[name] !== 'undefined') {
+                                    chkname = name;
+                                }
+                            }
                             if (typeof dataObj[chkname] === 'undefined') {
                                 return false;
                             }
@@ -674,7 +709,9 @@ define(['jquery', 'bootstrap', 'upload', 'validator', 'validator-lang'], functio
                 Fast.api.ajax({
                     type: type,
                     url: url,
-                    data: form.serialize() + (Object.keys(params).length > 0 ? '&' + $.param(params) : ''),
+                    data: form.find(':input') // 找到所有可序列化的元素
+                        .not('.fieldlist[data-ignoreorigin="true"] [fieldlist-item] *') // 排除掉 fieldlist 中的元素
+                        .serialize() + (Object.keys(params).length > 0 ? '&' + $.param(params) : ''),
                     dataType: 'json',
                     complete: function (xhr) {
                         var token = xhr.getResponseHeader('__token__');

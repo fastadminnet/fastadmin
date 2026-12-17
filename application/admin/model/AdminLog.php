@@ -20,7 +20,8 @@ class AdminLog extends Model
     protected static $content = '';
     //忽略的链接正则列表
     protected static $ignoreRegex = [
-        '/^(.*)\/(selectpage|index)$/i',
+        '/^(.*)\/(selectpage|index|get_table_list|get_fields_list)$/i',
+        '/^auth\/group\/roletree$/i',
     ];
 
     public static function setTitle($title)
@@ -66,17 +67,14 @@ class AdminLog extends Model
         $content = $content ?: self::$content;
         if (!$content) {
             $content = request()->param('') ?: file_get_contents("php://input");
+            $contentLength = request()->server('CONTENT_LENGTH');
+            if (is_string($content) && $contentLength && strlen($content) < $contentLength) {
+                $content = '[Request Data Truncated]';
+            }
             $content = self::getPureContent($content);
         }
         $title = $title ?: self::$title;
-        if (!$title) {
-            $title = [];
-            $breadcrumb = Auth::instance()->getBreadcrumb($path);
-            foreach ($breadcrumb as $k => $v) {
-                $title[] = $v['title'];
-            }
-            $title = implode(' / ', $title);
-        }
+        $title = $title ?: implode(' / ', array_column(Auth::instance()->getBreadcrumb($path), 'title'));
         self::create([
             'title'     => $title,
             'content'   => !is_scalar($content) ? json_encode($content, JSON_UNESCAPED_UNICODE) : $content,
