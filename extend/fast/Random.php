@@ -74,6 +74,7 @@ class Random
                 $pool = '123456789';
                 break;
             case 'unique':
+                // 兼容历史行为：始终返回32位十六进制唯一串，忽略 $len
                 return bin2hex(random_bytes(16));
             case 'md5':
                 return md5(bin2hex(random_bytes(16)));
@@ -100,7 +101,7 @@ class Random
      */
     public static function username(): string
     {
-        return 'user_' . bin2hex(random_bytes(8)) . substr(bin2hex(random_bytes(4)), 0, 8);
+        return 'user_' . bin2hex(random_bytes(12));
     }
 
     /**
