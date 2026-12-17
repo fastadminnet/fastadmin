@@ -1,17 +1,25 @@
 <!DOCTYPE html>
-<html>
+<html class="{$Think.config.fastadmin.adminskin|default='skin-black-blue'}">
     <head>
         <!-- 加载样式及META信息 -->
         {include file="common/meta" /}
+        <link rel="stylesheet" href="__CDN__/assets/css/layout.css" />
+        <style>
+            :root {
+                --primary-color:{$Think.config.fastadmin.admin_primary_color|default='#435ab9'};
+                --primary-color-rgb:{:implode(',',hex2rgb($Think.config.fastadmin.admin_primary_color??'#435ab9'))};
+                --sidebar-width: {$Think.config.fastadmin.admin_sidebar_width|default='282px'};
+            }
+        </style>
     </head>
-    <body class="hold-transition {$Think.config.fastadmin.adminskin|default='skin-black-blue'} sidebar-mini {:$Think.cookie.sidebar_collapse?'sidebar-collapse':''} fixed {:$Think.config.fastadmin.multipletab?'multipletab':''} {:$Think.config.fastadmin.multiplenav?'multiplenav':''}" id="tabs">
+    <body class="{:$Think.cookie.sidebar_collapse?'sidebar-collapse':''} {:$Think.config.fastadmin.multipletab?'multipletab':''} {:$Think.config.fastadmin.multiplenav?'multiplenav':''}" id="tabs">
 
         <div class="wrapper">
 
             <!-- 头部区域 -->
             <header id="header" class="main-header">
                 {if preg_match('/\/admin\/|\/admin\.php|\/admin_d75KABNWt\.php/i', url())}
-                <div class="alert alert-danger-light text-center" style="margin-bottom:0;border:none;">
+                <div class="alert alert-danger-light text-center" style="margin-bottom:0;border:none;width: 100%;position: fixed;height: 50px;top: 60px;z-index:999999">
                     {:__('Security tips')}
                 </div>
                 {/if}
@@ -26,15 +34,27 @@
 
             <!-- 主体内容区域 -->
             <div class="content-wrapper tab-content tab-addtabs">
-                {if $fixedmenu}
-                <div role="tabpanel" class="tab-pane {:$referermenu?'':'active'}" id="con_{$fixedmenu.id|htmlentities}">
-                    <iframe src="{$fixedmenu.url|htmlentities}{:stripos($fixedmenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" frameborder="no" border="0" marginwidth="0" marginheight="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes"></iframe>
-                </div>
-                {/if}
-                {if $referermenu}
-                <div role="tabpanel" class="tab-pane active" id="con_{$referermenu.id|htmlentities}">
-                    <iframe src="{$referermenu.url|htmlentities}{:stripos($referermenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" frameborder="no" border="0" marginwidth="0" marginheight="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes"></iframe>
-                </div>
+                {if $Think.config.fastadmin.simplenav}
+                    {if $referermenu}
+                        <div role="tabpanel" class="tab-pane active" id="con_{$referermenu.id|htmlentities}">
+                            <iframe src="{$referermenu.url|htmlentities}{:stripos($referermenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" border="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes"></iframe>
+                        </div>
+                    {else/}
+                        <div role="tabpanel" class="tab-pane {:$referermenu?'':'active'}" id="con_{$fixedmenu.id|htmlentities}">
+                            <iframe src="{$fixedmenu.url|htmlentities}{:stripos($fixedmenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" border="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes"></iframe>
+                        </div>
+                    {/if}
+                {else/}
+                    {if $fixedmenu}
+                    <div role="tabpanel" class="tab-pane {:$referermenu?'':'active'}" id="con_{$fixedmenu.id|htmlentities}">
+                        <iframe src="{$fixedmenu.url|htmlentities}{:stripos($fixedmenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" border="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes" loading="{:$referermenu?'lazy':'eager'}"></iframe>
+                    </div>
+                    {/if}
+                    {if $referermenu}
+                    <div role="tabpanel" class="tab-pane active" id="con_{$referermenu.id|htmlentities}">
+                        <iframe src="{$referermenu.url|htmlentities}{:stripos($referermenu.url, '?') !== false ? '&' : '?'}addtabs=1" width="100%" height="100%" border="0" scrolling-x="no" scrolling-y="auto" allowtransparency="yes"></iframe>
+                    </div>
+                    {/if}
                 {/if}
             </div>
 
@@ -46,7 +66,6 @@
             </footer>
 
             <!-- 右侧控制栏 -->
-            <div class="control-sidebar-bg"></div>
             {include file="common/control" /}
         </div>
 

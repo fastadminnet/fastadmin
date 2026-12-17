@@ -4,6 +4,9 @@
 <meta name="renderer" content="webkit">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="{$config.moduleurl}/ajax/lang?callback=define&controllername={$config.controllername}&lang={$config.language}&v={$site.version|htmlentities}" as="script">
+<link rel="preload" href="/assets/js/addons.js?v={$site.version|htmlentities}" as="script">
+<link rel="preload" href="/assets/js/{$config.jsname}.js?v={$site.version|htmlentities}" as="script">
 
 <link rel="shortcut icon" href="__CDN__/assets/img/favicon.ico" />
 <!-- Loading Bootstrap -->
@@ -15,6 +18,6 @@
 
 <script type="text/javascript">
     var require = {
-        config:  {:json_encode($config)}
+        config:  {:json_encode($config, JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT)}
     };
 </script>

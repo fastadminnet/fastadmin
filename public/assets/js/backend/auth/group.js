@@ -169,7 +169,8 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'jstree'], function (
                                         callback([]);
                                     }
                                 });
-                            }
+                            },
+                            themes: { name: "modern", dots: false, icons: false }
                         }
                     });
             }

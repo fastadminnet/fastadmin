@@ -178,7 +178,7 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                     });
                     return res;
                 },
-                dataType: 'jsonp',
+                dataType: Config.api_url ? 'jsonp' : 'json',
                 templateView: false,
                 clickToSelect: false,
                 search: true,
@@ -226,13 +226,17 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                     return false;
                 }, function (data, ret, up, file) {
                     if (ret.msg && ret.msg.match(/(login|登录)/g)) {
-                        return Layer.alert(ret.msg, {
-                            title: __('Warning'),
-                            btn: [__('Login now')],
-                            yes: function (index, layero) {
-                                $(".btn-userinfo").trigger("click");
-                            }
-                        });
+                        if (ret.url.indexOf('index/login') > -1) {
+                            Controller.api.errortips(ret);
+                        } else {
+                            Layer.alert(ret.msg, {
+                                title: __('Warning'),
+                                btn: [__('Login now')],
+                                yes: function (index, layero) {
+                                    $(".btn-userinfo").trigger("click");
+                                }
+                            });
+                        }
                     } else if (ret.code === -1) {
                         Layer.confirm(__('Upgrade tips', data.title), {title: __('Warmtips')}, function (index, layero) {
                             up.removeFile(file);
@@ -298,10 +302,14 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                 $(".btn-switch").removeClass("active");
                 $(this).addClass("active");
                 $("form.form-commonsearch input[name='type']").val($(this).data("type"));
-                var method = $(this).data("type") == 'local' ? 'hideColumn' : 'showColumn';
+                var method = $(this).data("type") === 'local' ? 'hideColumn' : 'showColumn';
                 table.bootstrapTable(method, 'price');
                 table.bootstrapTable(method, 'downloads');
-                table.bootstrapTable('refresh', {url: ($(this).data("url") ? $(this).data("url") : $.fn.bootstrapTable.defaults.extend.index_url), pageNumber: 1});
+                // 动态修改 dataType 和 url 配置
+                var options = table.bootstrapTable('getOptions');
+                options.dataType = $(this).data("type") === 'local' ? 'json' : 'jsonp';
+                options.url = $(this).data("url") || $.fn.bootstrapTable.defaults.extend.index_url;
+                table.bootstrapTable('refresh', {pageNumber: 1});
                 return false;
             });
 
@@ -554,7 +562,7 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                         });
 
                     } else {
-                        Layer.alert(ret.msg, {title: __('Warning'), icon: 0});
+                        Controller.api.errortips(ret);
                     }
                     return false;
                 });
@@ -586,7 +594,7 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                         });
 
                     } else {
-                        Layer.alert(ret.msg, {title: __('Warning'), icon: 0});
+                        Controller.api.errortips(ret);
                     }
                     return false;
                 });
@@ -622,7 +630,7 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
                         });
 
                     } else {
-                        Layer.alert(ret.msg, {title: __('Warning'), icon: 0});
+                        Controller.api.errortips(ret);
                     }
                     return false;
                 });
@@ -793,28 +801,27 @@ define(['jquery', 'bootstrap', 'backend', 'table', 'form', 'template', 'cookie']
             bindevent: function () {
                 Form.api.bindevent($("form[role=form]"));
             },
+            errortips: function (ret) {
+                if (ret && ret.url.indexOf('index/login') > -1) {
+                    Layer.alert(ret.msg, {
+                        title: __('Warning'), icon: 0, btn: [__('Login now')], yes: function () {
+                            location.href = Fast.api.fixurl('index/login') + '?url=' + encodeURIComponent(location.pathname);
+                        }
+                    });
+                } else {
+                    Layer.alert(ret.msg, {title: __('Warning'), icon: 0});
+                }
+            },
             userinfo: {
                 get: function () {
-                    if (typeof $.cookie !== 'undefined') {
-                        var userinfo = $.cookie('fastadmin_userinfo');
-                    } else {
-                        var userinfo = sessionStorage.getItem("fastadmin_userinfo");
-                    }
+                    var userinfo = $.cookie('fastadmin_userinfo');
                     return userinfo ? JSON.parse(userinfo) : null;
                 },
                 set: function (data) {
-                    if (typeof $.cookie !== 'undefined') {
-                        if (data) {
-                            $.cookie("fastadmin_userinfo", JSON.stringify(data));
-                        } else {
-                            $.removeCookie("fastadmin_userinfo");
-                        }
+                    if (data) {
+                        $.cookie("fastadmin_userinfo", JSON.stringify(data));
                     } else {
-                        if (data) {
-                            sessionStorage.setItem("fastadmin_userinfo", JSON.stringify(data));
-                        } else {
-                            sessionStorage.removeItem("fastadmin_userinfo");
-                        }
+                        $.removeCookie("fastadmin_userinfo");
                     }
                 }
             },

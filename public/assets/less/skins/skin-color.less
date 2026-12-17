@@ -1,0 +1,53 @@
+// ============================================
+// Skin-color
+// 左侧边栏为主题色背景
+// ============================================
+
+html.skin-color {
+
+    // 主色 - 绿色
+    --primary: var(--primary-color);
+    --primary-rgb: var(--primary-color-rgb);
+
+    // 侧边栏 - 绿色背景
+    --sidebar-bg: var(--primary-color);
+    --sidebar-color: rgba(255, 255, 255, 0.85);
+    --sidebar-hover-bg: rgba(0, 0, 0, 0.1);
+    --sidebar-hover-color: #ffffff;
+    --sidebar-active-bg: rgba(0, 0, 0, 0.1);
+    --sidebar-active-color: #ffffff;
+    --sidebar-active-left-border-color: #fff;
+    --sidebar-scrollbar-color: rgba(255, 255, 255, 0.2);
+    --sidebar-submenu-bg: rgba(var(--primary-color-rgb), 0.3);
+    --sidebar-submenu-hover-bg: rgba(0, 0, 0, 0.12);
+
+    // Logo 继承侧边栏
+    --logo-bg: var(--primary-color);
+
+    // 搜索框
+    --sidebar-search-bg: rgba(0, 0, 0, 0.1);
+    --sidebar-search-border: 1px solid rgba(255, 255, 255, 0.1);
+    --sidebar-search-color: #ffffff;
+
+    // 搜索结果
+    --menuresult-bg: var(--primary-color);
+    --menuresult-border: 1px solid rgba(0, 0, 0, 0.1);
+    --menuresult-hover-bg: rgba(255, 255, 255, 0.1);
+    --menuresult-hover-color: #ffffff;
+
+    --firstnav-tab-active-color: var(--primary-color);
+    --firstnav-tab-active-bg: rgba(var(--primary-color-rgb), 0.06);
+    --firstnav-tab-active-border: 1px solid rgba(var(--primary-color-rgb), 0.06);
+
+    .sidebar {
+        box-shadow: none;
+    }
+
+    li.treeview-open > a {
+        background: rgba(0, 0, 0, 0.06);
+    }
+
+    li.treeview-open > .treeview-menu {
+        background: rgba(0, 0, 0, 0.06);
+    }
+}

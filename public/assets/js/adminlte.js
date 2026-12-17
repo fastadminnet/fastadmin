@@ -7,7 +7,7 @@
  * @Author  Almsaeed Studio
  * @Support <http://www.almsaeedstudio.com>
  * @Email   <abdullah@almsaeedstudio.com>
- * @version 2.3.8
+ * @version 2.4.0 (Modernized - slimScroll removed)
  * @license MIT <http://opensource.org/licenses/MIT>
  */
 
@@ -33,12 +33,8 @@ $.AdminLTE = {};
  * Modify these options to suit your implementation
  */
 $.AdminLTE.options = {
-    //Add slimscroll to navbar menus
-    //This requires you to load the slimscroll plugin
-    //in every page before app.js
-    navbarMenuSlimscroll: true,
-    navbarMenuSlimscrollWidth: "3px", //The width of the scroll bar
-    navbarMenuHeight: "200px", //The height of the inner menu
+    //Navbar menu max height (native CSS scrolling)
+    navbarMenuMaxHeight: "200px",
     //General animation speed for JS animated elements such as box collapse/expand and
     //sidebar treeview slide up/down. This options accepts an integer as milliseconds,
     //'fast', 'normal', or 'slow'
@@ -47,8 +43,6 @@ $.AdminLTE.options = {
     sidebarToggleSelector: "[data-toggle='offcanvas']",
     //Activate sidebar push menu
     sidebarPushMenu: true,
-    //Activate sidebar slimscroll if the fixed layout is set (requires SlimScroll Plugin)
-    sidebarSlimScroll: true,
     //Enable sidebar expand on hover effect for sidebar mini
     //This option is forced to true if both the fixed layout and sidebar mini
     //are used together
@@ -66,7 +60,7 @@ $.AdminLTE.options = {
     //Control Sidebar Tree views
     enableControlTreeView: true,
     //Control Sidebar Options
-    enableControlSidebar: true,
+    enableControlSidebar: !true,
     controlSidebarOptions: {
         //Which button should trigger the open/close event
         toggleBtnSelector: "[data-toggle='control-sidebar']",
@@ -94,13 +88,6 @@ $.AdminLTE.options = {
             //Collapse button selector
             collapse: '[data-widget="collapse"]'
         }
-    },
-    //Direct Chat plugin options
-    directChat: {
-        //Enable direct chat by default
-        enable: true,
-        //The button to open and close the chat contacts pane
-        contactToggleSelector: '[data-widget="chat-pane-toggle"]'
     },
     //Define the set of colors to use globally around the website
     colors: {
@@ -152,19 +139,11 @@ $(function () {
             AdminLTEOptions);
     }
 
-    if ('ontouchstart' in document.documentElement) {
-        $.AdminLTE.options.sidebarSlimScroll = false;
-        $(".main-sidebar").css({height: ($(window).height() - $(".main-header").height()) + "px", overflow: "scroll"});
-    }
-
     //Easy access to options
     var o = $.AdminLTE.options;
 
     //Set up the object
     _init();
-
-    //Activate the layout maker
-    $.AdminLTE.layout.activate();
 
     //Enable sidebar tree view controls
     if (o.enableControlTreeView) {
@@ -176,43 +155,11 @@ $(function () {
         $.AdminLTE.controlSidebar.activate();
     }
 
-    //Add slimscroll to navbar dropdown
-    if (o.navbarMenuSlimscroll && typeof $.fn.slimscroll != 'undefined') {
-        $(".navbar .menu").slimscroll({
-            height: o.navbarMenuHeight,
-            alwaysVisible: false,
-            size: o.navbarMenuSlimscrollWidth
-        }).css("width", "100%");
-    }
-
-    //Activate sidebar push menu
-    if (o.sidebarPushMenu) {
-        $.AdminLTE.pushMenu.activate(o.sidebarToggleSelector);
-    }
-
     //Activate Bootstrap tooltip
     if (o.enableBSToppltip) {
         $('body').tooltip({
             selector: o.BSTooltipSelector,
             container: 'body'
-        });
-    }
-
-    //Activate box widget
-    if (o.enableBoxWidget) {
-        $.AdminLTE.boxWidget.activate();
-    }
-
-    //Activate fast click
-    if (o.enableFastclick && typeof FastClick != 'undefined') {
-        FastClick.attach(document.body);
-    }
-
-    //Activate direct chat widget
-    if (o.directChat.enable) {
-        $(document).on('click', o.directChat.contactToggleSelector, function () {
-            var box = $(this).parents('.direct-chat').first();
-            box.toggleClass('direct-chat-contacts-open');
         });
     }
 
@@ -238,109 +185,7 @@ $(function () {
  */
 function _init() {
     'use strict';
-    /* Layout
-     * ======
-     * Fixes the layout height in case min-height fails.
-     *
-     * @type Object
-     * @usage $.AdminLTE.layout.activate()
-     *        $.AdminLTE.layout.fix()
-     *        $.AdminLTE.layout.fixSidebar()
-     */
-    $.AdminLTE.layout = {
-        activate: function () {
-            var _this = this;
-            //_this.fix();
-            _this.fixSidebar();
-            //$('body, html, .wrapper').css('height', 'auto');
-            $(window, ".wrapper").resize(function () {
-                //_this.fix();
-                _this.fixSidebar();
-            });
-        },
-        fix: function () {
-            // Remove overflow from .wrapper if layout-boxed exists
-            $(".layout-boxed > .wrapper").css('overflow', 'hidden');
-            //Get window height and the wrapper height
-            var footer_height = $('.main-footer').outerHeight() || 0;
-            var neg = $('.main-header').outerHeight() + footer_height;
-            var window_height = $(window).height();
-            var sidebar_height = $(".sidebar").height() || 0;
-            //Set the min-height of the content and sidebar based on the
-            //the height of the document.
-            if ($("body").hasClass("fixed")) {
-                $(".content-wrapper, .right-side").css('min-height', window_height - footer_height);
-            } else {
-                var postSetWidth;
-                if (window_height >= sidebar_height) {
-                    $(".content-wrapper, .right-side").css('min-height', window_height - neg);
-                    postSetWidth = window_height - neg;
-                } else {
-                    $(".content-wrapper, .right-side").css('min-height', sidebar_height);
-                    postSetWidth = sidebar_height;
-                }
 
-                //Fix for the control sidebar height
-                var controlSidebar = $($.AdminLTE.options.controlSidebarOptions.selector);
-                if (typeof controlSidebar !== "undefined") {
-                    if (controlSidebar.height() > postSetWidth)
-                        $(".content-wrapper, .right-side").css('min-height', controlSidebar.height());
-                }
-
-            }
-        },
-        fixSidebar: function () {
-            //Make sure the body tag has the .fixed class
-            if (!$("body").hasClass("fixed")) {
-                if (typeof $.fn.slimScroll != 'undefined') {
-                    $(".sidebar").slimScroll({destroy: true}).height("auto");
-                }
-                return;
-            } else if (typeof $.fn.slimScroll == 'undefined' && window.console) {
-                window.console.error("Error: the fixed layout requires the slimscroll plugin!");
-            }
-            //Enable slimscroll for fixed layout
-            if ($.AdminLTE.options.sidebarSlimScroll) {
-                if (typeof $.fn.slimScroll != 'undefined') {
-                    //Destroy if it exists
-                    $(".sidebar").slimScroll({destroy: true}).height("auto").css("overflow", "inherit");
-                    if (!$("body").hasClass('sidebar-collapse')) {
-                        $(".sidebar").off("mousewheel").css("margin-top", 0);
-                        $('.sidebar .treeview-menu').off('mousewheel').removeAttr("style");
-                        //Add slimscroll
-                        $(".sidebar").slimscroll({
-                            height: ($(window).height() - $(".main-header").height()) + "px",
-                            color: "rgba(0,0,0,0.2)",
-                            size: "8px"
-                        });
-                        $(".sidebar").trigger("mouseover");
-                    } else {
-                        var sidebarHeight = $(".sidebar").height();
-                        var maxHeight = $(window).height() - $(".main-header").height();
-                        var overflowHeight = sidebarHeight + $(".main-header").height() - $(window).height();
-                        if (overflowHeight > 0) {
-                            $(".sidebar").height(maxHeight);
-                            $(".sidebar").on("mousewheel", function (e) {
-                                e.preventDefault();
-                                if (e.originalEvent.pageX < $(".sidebar").width()) {
-                                    var marginTop = parseInt($(".sidebar").css("margin-top").replace("px", "")) + e.originalEvent.wheelDelta;
-                                    if (marginTop < 0 && Math.abs(marginTop) > overflowHeight) {
-                                        marginTop = Math.min(overflowHeight, marginTop);
-                                        marginTop = -overflowHeight;
-                                    }
-                                    marginTop = Math.min(0, marginTop);
-                                    $(".sidebar").css("margin-top", marginTop);
-                                }
-                            });
-                            $('.sidebar .treeview-menu').on('mousewheel', function (e) {
-                                e.stopPropagation();
-                            });
-                        }
-                    }
-                }
-            }
-        }
-    };
 
     /* PushMenu()
      * ==========
@@ -350,45 +195,6 @@ function _init() {
      * @usage: $.AdminLTE.pushMenu("[data-toggle='offcanvas']")
      */
     $.AdminLTE.pushMenu = {
-        activate: function (toggleBtn) {
-            //Get the screen sizes
-            var screenSizes = $.AdminLTE.options.screenSizes;
-
-            //Enable sidebar toggle
-            $(document).on('click', toggleBtn, function (e) {
-                e.preventDefault();
-
-                //Enable sidebar push menu
-                if ($(window).width() > (screenSizes.sm - 1)) {
-                    if ($("body").hasClass('sidebar-collapse')) {
-                        $("body").removeClass('sidebar-collapse').trigger('expanded.pushMenu');
-                    } else {
-                        $("body").addClass('sidebar-collapse').trigger('collapsed.pushMenu');
-                    }
-                }
-                //Handle sidebar push menu for small screens
-                else {
-                    if ($("body").hasClass('sidebar-open')) {
-                        $("body").removeClass('sidebar-open').removeClass('sidebar-collapse').trigger('collapsed.pushMenu');
-                    } else {
-                        $("body").addClass('sidebar-open').trigger('expanded.pushMenu');
-                    }
-                }
-                $.AdminLTE.layout.fixSidebar();
-            });
-
-            $(".content-wrapper").click(function () {
-                //Enable hide menu when clicking on the content-wrapper on small screens
-                if ($(window).width() <= (screenSizes.sm - 1) && $("body").hasClass("sidebar-open")) {
-                    $("body").removeClass('sidebar-open');
-                }
-            });
-
-            //Enable expand on hover for sidebar mini
-            if ($.AdminLTE.options.sidebarExpandOnHover) {
-                this.expandOnHover();
-            }
-        },
         expandOnHover: function () {
             var _this = this;
             var screenWidth = $.AdminLTE.options.screenSizes.sm - 1;
@@ -411,12 +217,10 @@ function _init() {
         },
         expand: function () {
             $("body").removeClass('sidebar-collapse').addClass('sidebar-expanded-on-hover');
-            $.AdminLTE.layout.fixSidebar();
         },
         collapse: function () {
             if ($('body').hasClass('sidebar-expanded-on-hover')) {
                 $('body').removeClass('sidebar-expanded-on-hover').addClass('sidebar-collapse');
-                // $.AdminLTE.layout.fixSidebar();
             }
         }
     };
@@ -465,10 +269,7 @@ function _init() {
                     //Close the menu
                     checkElement.slideUp(animationSpeed, function () {
                         checkElement.removeClass('menu-open');
-                        //Fix the layout in case the sidebar stretches over the height of the window
-                        //_this.layout.fix();
                     });
-                    // checkElement.parent("li").removeClass("active");
                     checkElement.parent("li").removeClass('treeview-open');
                 }
                 //If the menu is not visible
@@ -490,10 +291,6 @@ function _init() {
                     checkElement.slideDown(animationSpeed, function () {
                         //Add the class active to the parent li
                         checkElement.addClass('menu-open');
-                        //parent.find('li.active').removeClass('active');
-                        //parent_li.addClass('active');
-                        //Fix the layout in case the sidebar stretches over the height of the window
-                        // _this.layout.fix();
                     });
                     parent_li.addClass('treeview-open');
                 } else {
@@ -513,13 +310,6 @@ function _init() {
             });
     };
 
-    /* ControlSidebar
-     * ==============
-     * Adds functionality to the right sidebar
-     *
-     * @type Object
-     * @usage $.AdminLTE.controlSidebar.activate(options)
-     */
     $.AdminLTE.controlSidebar = {
         //instantiate the object
         activate: function () {
@@ -536,8 +326,7 @@ function _init() {
             btn.on('click', function (e) {
                 e.preventDefault();
                 //If the sidebar is not open
-                if (!sidebar.hasClass('control-sidebar-open')
-                    && !$('body').hasClass('control-sidebar-open')) {
+                if (!$('body').hasClass('control-sidebar-open')) {
                     //Open the sidebar
                     _this.open(sidebar, o.slide);
                 } else {
@@ -547,347 +336,19 @@ function _init() {
 
             //If the body has a boxed layout, fix the sidebar bg position
             var bg = $(".control-sidebar-bg");
-            _this._fix(bg);
-
-            //If the body has a fixed layout, make the control sidebar fixed
-            if ($('body').hasClass('fixed')) {
-                _this._fixForFixed(sidebar);
-            } else {
-                //If the content height is less than the sidebar's height, force max height
-                if ($('.content-wrapper, .right-side').height() < sidebar.height()) {
-                    _this._fixForContent(sidebar);
-                }
-            }
         },
         //Open the control sidebar
         open: function (sidebar, slide) {
             //Slide over content
-            if (slide) {
-                sidebar.addClass('control-sidebar-open');
-            } else {
-                //Push the content by adding the open class to the body instead
-                //of the sidebar itself
-                $('body').addClass('control-sidebar-open');
-            }
+
+            //Push the content by adding the open class to the body instead
+            //of the sidebar itself
+            $('body').addClass('control-sidebar-open');
         },
         //Close the control sidebar
         close: function (sidebar, slide) {
-            if (slide) {
-                sidebar.removeClass('control-sidebar-open');
-            } else {
-                $('body').removeClass('control-sidebar-open');
-            }
+            $('body').removeClass('control-sidebar-open');
         },
-        _fix: function (sidebar) {
-            var _this = this;
-            if ($("body").hasClass('layout-boxed')) {
-                sidebar.css('position', 'absolute');
-                sidebar.height($(".wrapper").height());
-                if (_this.hasBindedResize) {
-                    return;
-                }
-                $(window).resize(function () {
-                    _this._fix(sidebar);
-                });
-                _this.hasBindedResize = true;
-            } else {
-                sidebar.css({
-                    'position': 'fixed',
-                    'height': 'auto'
-                });
-            }
-        },
-        _fixForFixed: function (sidebar) {
-            sidebar.css({
-                'position': 'fixed',
-                'max-height': '100%',
-                'overflow': 'auto',
-            });
-        },
-        _fixForContent: function (sidebar) {
-            $(".content-wrapper, .right-side").css('min-height', sidebar.height());
-        }
     };
 
-    /* BoxWidget
-     * =========
-     * BoxWidget is a plugin to handle collapsing and
-     * removing boxes from the screen.
-     *
-     * @type Object
-     * @usage $.AdminLTE.boxWidget.activate()
-     *        Set all your options in the main $.AdminLTE.options object
-     */
-    $.AdminLTE.boxWidget = {
-        selectors: $.AdminLTE.options.boxWidgetOptions.boxWidgetSelectors,
-        icons: $.AdminLTE.options.boxWidgetOptions.boxWidgetIcons,
-        animationSpeed: $.AdminLTE.options.animationSpeed,
-        activate: function (_box) {
-            var _this = this;
-            if (!_box) {
-                _box = document; // activate all boxes per default
-            }
-            //Listen for collapse event triggers
-            $(_box).on('click', _this.selectors.collapse, function (e) {
-                e.preventDefault();
-                _this.collapse($(this));
-            });
-
-            //Listen for remove event triggers
-            $(_box).on('click', _this.selectors.remove, function (e) {
-                e.preventDefault();
-                _this.remove($(this));
-            });
-        },
-        collapse: function (element) {
-            var _this = this;
-            //Find the box parent
-            var box = element.parents(".box").first();
-            //Find the body and the footer
-            var box_content = box.find("> .box-body, > .box-footer, > form  >.box-body, > form > .box-footer");
-            if (!box.hasClass("collapsed-box")) {
-                //Convert minus into plus
-                element.children(":first")
-                    .removeClass(_this.icons.collapse)
-                    .addClass(_this.icons.open);
-                //Hide the content
-                box_content.slideUp(_this.animationSpeed, function () {
-                    box.addClass("collapsed-box");
-                });
-            } else {
-                //Convert plus into minus
-                element.children(":first")
-                    .removeClass(_this.icons.open)
-                    .addClass(_this.icons.collapse);
-                //Show the content
-                box_content.slideDown(_this.animationSpeed, function () {
-                    box.removeClass("collapsed-box");
-                });
-            }
-        },
-        remove: function (element) {
-            //Find the box parent
-            var box = element.parents(".box").first();
-            box.slideUp(this.animationSpeed);
-        }
-    };
 }
-
-/* ------------------
- * - Custom Plugins -
- * ------------------
- * All custom plugins are defined below.
- */
-
-/*
- * BOX REFRESH BUTTON
- * ------------------
- * This is a custom plugin to use with the component BOX. It allows you to add
- * a refresh button to the box. It converts the box's state to a loading state.
- *
- * @type plugin
- * @usage $("#box-widget").boxRefresh( options );
- */
-(function ($) {
-
-    "use strict";
-
-    $.fn.boxRefresh = function (options) {
-
-        // Render options
-        var settings = $.extend({
-            //Refresh button selector
-            trigger: ".refresh-btn",
-            //File source to be loaded (e.g: ajax/src.php)
-            source: "",
-            //Callbacks
-            onLoadStart: function (box) {
-                return box;
-            }, //Right after the button has been clicked
-            onLoadDone: function (box) {
-                return box;
-            } //When the source has been loaded
-
-        }, options);
-
-        //The overlay
-        var overlay = $('<div class="overlay"><div class="fa fa-refresh fa-spin"></div></div>');
-
-        return this.each(function () {
-            //if a source is specified
-            if (settings.source === "") {
-                if (window.console) {
-                    window.console.log("Please specify a source first - boxRefresh()");
-                }
-                return;
-            }
-            //the box
-            var box = $(this);
-            //the button
-            var rBtn = box.find(settings.trigger).first();
-
-            //On trigger click
-            rBtn.on('click', function (e) {
-                e.preventDefault();
-                //Add loading overlay
-                start(box);
-
-                //Perform ajax call
-                box.find(".box-body").load(settings.source, function () {
-                    done(box);
-                });
-            });
-        });
-
-        function start(box) {
-            //Add overlay and loading img
-            box.append(overlay);
-
-            settings.onLoadStart.call(box);
-        }
-
-        function done(box) {
-            //Remove overlay and loading img
-            box.find(overlay).remove();
-
-            settings.onLoadDone.call(box);
-        }
-
-    };
-
-})(jQuery);
-
-/*
- * EXPLICIT BOX CONTROLS
- * -----------------------
- * This is a custom plugin to use with the component BOX. It allows you to activate
- * a box inserted in the DOM after the app.js was loaded, toggle and remove box.
- *
- * @type plugin
- * @usage $("#box-widget").activateBox();
- * @usage $("#box-widget").toggleBox();
- * @usage $("#box-widget").removeBox();
- */
-(function ($) {
-
-    'use strict';
-
-    $.fn.activateBox = function () {
-        $.AdminLTE.boxWidget.activate(this);
-    };
-
-    $.fn.toggleBox = function () {
-        var button = $($.AdminLTE.boxWidget.selectors.collapse, this);
-        $.AdminLTE.boxWidget.collapse(button);
-    };
-
-    $.fn.removeBox = function () {
-        var button = $($.AdminLTE.boxWidget.selectors.remove, this);
-        $.AdminLTE.boxWidget.remove(button);
-    };
-
-})(jQuery);
-
-/*
- * TODO LIST CUSTOM PLUGIN
- * -----------------------
- * This plugin depends on iCheck plugin for checkbox and radio inputs
- *
- * @type plugin
- * @usage $("#todo-widget").todolist( options );
- */
-(function ($) {
-
-    'use strict';
-
-    $.fn.todolist = function (options) {
-        // Render options
-        var settings = $.extend({
-            //When the user checks the input
-            onCheck: function (ele) {
-                return ele;
-            },
-            //When the user unchecks the input
-            onUncheck: function (ele) {
-                return ele;
-            }
-        }, options);
-
-        return this.each(function () {
-
-            if (typeof $.fn.iCheck != 'undefined') {
-                $('input', this).on('ifChecked', function () {
-                    var ele = $(this).parents("li").first();
-                    ele.toggleClass("done");
-                    settings.onCheck.call(ele);
-                });
-
-                $('input', this).on('ifUnchecked', function () {
-                    var ele = $(this).parents("li").first();
-                    ele.toggleClass("done");
-                    settings.onUncheck.call(ele);
-                });
-            } else {
-                $('input', this).on('change', function () {
-                    var ele = $(this).parents("li").first();
-                    ele.toggleClass("done");
-                    if ($('input', ele).is(":checked")) {
-                        settings.onCheck.call(ele);
-                    } else {
-                        settings.onUncheck.call(ele);
-                    }
-                });
-            }
-        });
-    };
-
-    //set/get form element value
-    $.fn.field = function (name, value) {
-        if (typeof name !== "string")
-            return false;
-        var element = $(this).find("[name='" + name + "']");
-
-        if (typeof value === "undefined" && element.length >= 1) {
-            switch (element.attr("type")) {
-                case "checkbox":
-                    var result = new Array();
-                    element.each(function (i, val) {
-                        if ($(this).is(":checked")) {
-                            result.push($(this).val());
-                        }
-                    });
-                    return result;
-                    break;
-                case "radio":
-                    var result;
-                    element.each(function (i, val) {
-                        if ($(this).is(":checked")) {
-                            result = $(this).val();
-                        }
-                    });
-                    return result;
-                    break;
-                default:
-                    return element.val();
-                    break;
-            }
-        } else {
-            switch (element.attr("type")) {
-                case "checkbox":
-                case "radio":
-                    value = $.isArray(value) ? value : [value];
-                    element.each(function (i) {
-                        $(this).prop({
-                            checked: $.inArray($(this).val(), value) > -1
-                        });
-                    });
-                    break;
-                case undefined:
-                default:
-                    element.val(value);
-                    break;
-            }
-            return element;
-        }
-    };
-}(jQuery));

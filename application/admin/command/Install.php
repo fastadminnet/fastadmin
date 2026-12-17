@@ -22,7 +22,7 @@ class Install extends Command
      * 最低PHP版本
      * @var string
      */
-    protected $minPhpVersion = '7.4.0';
+    protected $minPhpVersion = '8.0.0';
 
     protected $model = null;
     /**

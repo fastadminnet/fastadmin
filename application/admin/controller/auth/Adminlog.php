@@ -18,6 +18,7 @@ class Adminlog extends Backend
      * @var \app\admin\model\AdminLog
      */
     protected $model = null;
+    protected $childrenGroupIds = [];
     protected $childrenAdminIds = [];
 
     public function _initialize()
@@ -25,6 +26,7 @@ class Adminlog extends Backend
         parent::_initialize();
         $this->model = model('AdminLog');
         $this->childrenAdminIds = $this->auth->getChildrenAdminIds(true);
+        $this->childrenGroupIds = $this->auth->getChildrenGroupIds($this->auth->isSuperAdmin());
     }
 
     /**
@@ -37,12 +39,15 @@ class Adminlog extends Backend
         if ($this->request->isAjax()) {
             list($where, $sort, $order, $offset, $limit) = $this->buildparams();
             $isSuperAdmin = $this->auth->isSuperAdmin();
-            $childrenAdminIds = $this->childrenAdminIds;
             $list = $this->model
                 ->where($where)
-                ->where(function ($query) use ($isSuperAdmin, $childrenAdminIds) {
+                ->where(function ($query) use ($isSuperAdmin) {
                     if (!$isSuperAdmin) {
-                        $query->where('admin_id', 'in', $childrenAdminIds);
+                        $query->where('admin_id', 'in', function ($q) {
+                            $q->table('auth_group_access')
+                                ->where('group_id', 'in', $this->childrenGroupIds)
+                                ->field('uid');
+                        });
                     }
                 })
                 ->field('content,useragent', true)
@@ -103,11 +108,14 @@ class Adminlog extends Backend
         $ids = $ids ? $ids : $this->request->post("ids");
         if ($ids) {
             $isSuperAdmin = $this->auth->isSuperAdmin();
-            $childrenAdminIds = $this->childrenAdminIds;
             $adminList = $this->model->where('id', 'in', $ids)
                 ->where(function ($query) use ($isSuperAdmin, $childrenAdminIds) {
                     if (!$isSuperAdmin) {
-                        $query->where('admin_id', 'in', $childrenAdminIds);
+                        $query->where('admin_id', 'in', function ($q) {
+                            $q->table('auth_group_access')
+                                ->where('group_id', 'in', $this->childrenGroupIds)
+                                ->field('uid');
+                        });
                     }
                 })
                 ->select();

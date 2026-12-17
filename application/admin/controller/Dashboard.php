@@ -53,6 +53,12 @@ class Dashboard extends Backend
                 $totalworkingaddon += 1;
             }
         }
+
+        // 获取服务器环境信息
+        $mysqlVersion = Db::query("SELECT VERSION() AS version");
+        $mysqlVersion = $mysqlVersion ? $mysqlVersion[0]['version'] : 'Unknown';
+        $serverInfo = $_SERVER['SERVER_SOFTWARE'] ?? php_uname('s') . ' ' . php_uname('r');
+
         $this->view->assign([
             'totaluser'         => User::count(),
             'totaladdon'        => $totaladdon,
@@ -73,6 +79,9 @@ class Dashboard extends Backend
             'attachmentsize'    => Attachment::sum('filesize'),
             'picturenums'       => Attachment::where('mimetype', 'like', 'image/%')->count(),
             'picturesize'       => Attachment::where('mimetype', 'like', 'image/%')->sum('filesize'),
+            'phpversion'        => PHP_VERSION,
+            'mysqlversion'      => $mysqlVersion,
+            'serverinfo'        => $serverInfo,
         ]);
 
         $this->assignconfig('column', array_keys($userlist));

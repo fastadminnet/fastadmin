@@ -62,31 +62,34 @@ class Random
     {
         switch ($type) {
             case 'alpha':
+                $pool = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                break;
             case 'alnum':
+                $pool = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                break;
             case 'numeric':
+                $pool = '0123456789';
+                break;
             case 'nozero':
-                switch ($type) {
-                    case 'alpha':
-                        $pool = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-                        break;
-                    case 'alnum':
-                        $pool = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-                        break;
-                    case 'numeric':
-                        $pool = '0123456789';
-                        break;
-                    case 'nozero':
-                        $pool = '123456789';
-                        break;
-                }
-                return substr(str_shuffle(str_repeat($pool, ceil($len / strlen($pool)))), 0, $len);
+                $pool = '123456789';
+                break;
             case 'unique':
+                return bin2hex(random_bytes(16));
             case 'md5':
-                return md5(uniqid(mt_rand()));
+                return md5(bin2hex(random_bytes(16)));
             case 'encrypt':
             case 'sha1':
-                return sha1(uniqid(mt_rand(), true));
+                return hash('sha1', bin2hex(random_bytes(16)));
+            default:
+                return '';
         }
+
+        $result = '';
+        $poolLen = strlen($pool);
+        for ($i = 0; $i < $len; $i++) {
+            $result .= $pool[random_int(0, $poolLen - 1)];
+        }
+        return $result;
     }
 
     /**
@@ -97,7 +100,7 @@ class Random
      */
     public static function username(): string
     {
-        return 'user_' . bin2hex(random_bytes(8));
+        return 'user_' . bin2hex(random_bytes(8)) . substr(bin2hex(random_bytes(4)), 0, 8);
     }
 
     /**
@@ -113,18 +116,9 @@ class Random
     public static function uuid($tag = ''): string
     {
         $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40); // version 4
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80); // variant 1
 
-        // 第 7 字节高 4 位固定为 0100，标记版本号 v4
-        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
-        // 第 9 字节高 2 位固定为 10，标记 RFC 4122 变体
-        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
-
-        $hex = bin2hex($bytes);
-
-        return substr($hex, 0, 8) . '-'
-            . substr($hex, 8, 4) . '-'
-            . substr($hex, 12, 4) . '-'
-            . substr($hex, 16, 4) . '-'
-            . substr($hex, 20, 12);
+        return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
     }
 }

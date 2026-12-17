@@ -6,41 +6,54 @@ use think\Config;
 
 /**
  * 通用的树型类
- * @author XiaoYao <476552238li@gmail.com>
+ * @author   XiaoYao <476552238li@gmail.com>
+ * @modified 优化了索引结构，提升大批量数据下的递归性能
  */
 class Tree
 {
+    /** @var Tree */
     protected static $instance;
-    //默认配置
+
+    /** @var array 默认配置 */
     protected $config = [];
+
+    /** @var array 合并后的配置 */
     public $options = [];
 
     /**
-     * 生成树型结构所需要的2维数组
-     * @var array
+     * @var array 原始数据源
      */
     public $arr = [];
 
     /**
-     * 生成树型结构所需修饰符号，可以换成图片
-     * @var array
+     * @var array ID为Key的数据索引 [id => data]
      */
-    public $icon = array('│', '├', '└');
-    public $nbsp = "&nbsp;";
+    protected $data = [];
+
+    /**
+     * @var array 父子关系索引 [pid => [id1, id2...]]
+     */
+    protected $childrenMap = [];
+
+    /**
+     * @var array 树结构修饰符 [前导符, 节点符, 尾节点符]
+     */
+    public $icon = ['│', '├', '└'];
+
+    public $nbsp = '&nbsp;';
     public $pidname = 'pid';
 
     public function __construct($options = [])
     {
         if ($config = Config::get('tree')) {
-            $this->options = array_merge($this->config, $config);
+            $this->config = array_merge($this->config, $config);
         }
         $this->options = array_merge($this->config, $options);
     }
 
     /**
-     * 初始化
-     * @access public
-     * @param array $options 参数
+     * 单例模式初始化
+     * @param array $options
      * @return Tree
      */
     public static function instance($options = [])
@@ -48,387 +61,336 @@ class Tree
         if (is_null(self::$instance)) {
             self::$instance = new static($options);
         }
-
         return self::$instance;
     }
 
     /**
-     * 初始化方法
-     * @param array  $arr     2维数组，例如：
-     *                        array(
-     *                        1 => array('id'=>'1','pid'=>0,'name'=>'一级栏目一'),
-     *                        2 => array('id'=>'2','pid'=>0,'name'=>'一级栏目二'),
-     *                        3 => array('id'=>'3','pid'=>1,'name'=>'二级栏目一'),
-     *                        4 => array('id'=>'4','pid'=>1,'name'=>'二级栏目二'),
-     *                        5 => array('id'=>'5','pid'=>2,'name'=>'二级栏目三'),
-     *                        6 => array('id'=>'6','pid'=>3,'name'=>'三级栏目一'),
-     *                        7 => array('id'=>'7','pid'=>3,'name'=>'三级栏目二')
-     *                        )
+     * 初始化数据并构建索引
+     * 核心优化：在此处构建索引，避免后续递归中频繁遍历数组
+     *
+     * @param array  $arr     2维数组
      * @param string $pidname 父字段名称
      * @param string $nbsp    空格占位符
      * @return Tree
      */
     public function init($arr = [], $pidname = null, $nbsp = null)
     {
+        // 重置状态，确保多次调用互不干扰
         $this->arr = $arr;
+        $this->data = [];
+        $this->childrenMap = [];
+
         if (!is_null($pidname)) {
             $this->pidname = $pidname;
         }
         if (!is_null($nbsp)) {
             $this->nbsp = $nbsp;
         }
+
+        foreach ($arr as $item) {
+            if (!isset($item['id'])) {
+                continue;
+            }
+            $id = $item['id'];
+            $pid = $item[$this->pidname];
+
+            // 建立 ID => Data 映射
+            $this->data[$id] = $item;
+
+            // 建立 PID => ChildrenIDs 映射
+            if (!isset($this->childrenMap[$pid])) {
+                $this->childrenMap[$pid] = [];
+            }
+            $this->childrenMap[$pid][] = $id;
+        }
+
         return $this;
     }
 
     /**
-     * 得到子级数组
-     * @param int
+     * 得到直接子级数组
+     * 优化：直接从索引读取，O(1) 复杂度
+     * @param int|string $myid
      * @return array
      */
     public function getChild($myid)
     {
+        if (!isset($this->childrenMap[$myid])) {
+            return [];
+        }
+
+        $childIds = $this->childrenMap[$myid];
         $newarr = [];
-        foreach ($this->arr as $value) {
-            if (!isset($value['id'])) {
-                continue;
-            }
-            if ($value[$this->pidname] == $myid) {
-                $newarr[$value['id']] = $value;
+        foreach ($childIds as $id) {
+            if (isset($this->data[$id])) {
+                $newarr[$id] = $this->data[$id];
             }
         }
         return $newarr;
     }
 
     /**
-     * 读取指定节点的所有孩子节点
-     * @param int     $myid     节点ID
-     * @param boolean $withself 是否包含自身
+     * 读取指定节点的所有后代节点
+     * @param int|string $myid
+     * @param bool       $withself 是否包含自身
      * @return array
      */
     public function getChildren($myid, $withself = false)
     {
         $newarr = [];
-        foreach ($this->arr as $value) {
-            if (!isset($value['id'])) {
-                continue;
-            }
-            if ((string)$value[$this->pidname] == (string)$myid) {
-                $newarr[] = $value;
-                $newarr = array_merge($newarr, $this->getChildren($value['id']));
-            } elseif ($withself && (string)$value['id'] == (string)$myid) {
-                $newarr[] = $value;
-            }
+
+        // 如果包含自身
+        if ($withself && isset($this->data[$myid])) {
+            $newarr[] = $this->data[$myid];
         }
+
+        // 获取直接子级
+        $children = $this->getChild($myid);
+        foreach ($children as $child) {
+            $newarr[] = $child;
+            // 递归合并子级的后代
+            $newarr = array_merge($newarr, $this->getChildren($child['id'], false));
+        }
+
         return $newarr;
     }
 
     /**
-     * 读取指定节点的所有孩子节点ID
-     * @param int     $myid     节点ID
-     * @param boolean $withself 是否包含自身
-     * @return array
+     * 读取指定节点的所有后代节点ID
      */
     public function getChildrenIds($myid, $withself = false)
     {
-        $childrenlist = $this->getChildren($myid, $withself);
-        $childrenids = [];
-        foreach ($childrenlist as $k => $v) {
-            $childrenids[] = $v['id'];
-        }
-        return $childrenids;
+        $children = $this->getChildren($myid, $withself);
+        return array_column($children, 'id');
     }
 
     /**
-     * 得到当前位置父辈数组
-     * @param int
-     * @return array
+     * 得到当前位置的直接父级
+     * 优化：直接从索引读取
      */
     public function getParent($myid)
     {
-        $pid = 0;
-        $newarr = [];
-        foreach ($this->arr as $value) {
-            if (!isset($value['id'])) {
-                continue;
-            }
-            if ($value['id'] == $myid) {
-                $pid = $value[$this->pidname];
-                break;
-            }
+        if (!isset($this->data[$myid])) {
+            return [];
         }
-        if ($pid) {
-            foreach ($this->arr as $value) {
-                if ($value['id'] == $pid) {
-                    $newarr[] = $value;
-                    break;
-                }
-            }
+
+        $pid = $this->data[$myid][$this->pidname];
+        if (isset($this->data[$pid])) {
+            return [$this->data[$pid]];
         }
-        return $newarr;
+
+        return [];
     }
 
     /**
      * 得到当前位置所有父辈数组
-     * @param int
-     * @param bool $withself 是否包含自己
-     * @return array
      */
     public function getParents($myid, $withself = false)
     {
-        $pid = 0;
         $newarr = [];
-        foreach ($this->arr as $value) {
-            if (!isset($value['id'])) {
-                continue;
-            }
-            if ($value['id'] == $myid) {
-                if ($withself) {
-                    $newarr[] = $value;
-                }
-                $pid = $value[$this->pidname];
-                break;
-            }
+        if ($withself) {
+            $newarr[] = $this->data[$myid];
         }
-        if ($pid) {
-            $arr = $this->getParents($pid, true);
-            $newarr = array_merge($arr, $newarr);
+
+        $pid = $this->data[$myid][$this->pidname];
+        if (isset($this->data[$pid])) {
+            $parents = $this->getParents($pid, true);
+            $newarr = array_merge($parents, $newarr); // 保持层级顺序（根在前）
         }
+
         return $newarr;
     }
 
-    /**
-     * 读取指定节点所有父类节点ID
-     * @param int     $myid
-     * @param boolean $withself
-     * @return array
-     */
     public function getParentsIds($myid, $withself = false)
     {
-        $parentlist = $this->getParents($myid, $withself);
-        $parentsids = [];
-        foreach ($parentlist as $k => $v) {
-            $parentsids[] = $v['id'];
-        }
-        return $parentsids;
+        $parents = $this->getParents($myid, $withself);
+        return array_column($parents, 'id');
     }
 
     /**
-     * 树型结构Option
-     * @param int    $myid        表示获得这个ID下的所有子级
-     * @param string $itemtpl     条目模板 如："<option value=@id @selected @disabled>@spacer@name</option>"
-     * @param mixed  $selectedids 被选中的ID，比如在做树型下拉框的时候需要用到
-     * @param mixed  $disabledids 被禁用的ID，比如在做树型下拉框的时候需要用到
-     * @param string $itemprefix  每一项前缀
-     * @param string $toptpl      顶级栏目的模板
-     * @return string
+     * 生成树型结构 Option (用于Select)
      */
     public function getTree($myid, $itemtpl = "<option value=@id @selected @disabled>@spacer@name</option>", $selectedids = '', $disabledids = '', $itemprefix = '', $toptpl = '')
     {
         $ret = '';
-        $number = 1;
         $childs = $this->getChild($myid);
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $value) {
-                $id = $value['id'];
-                $j = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer = $itemprefix ? $itemprefix . $j : '';
-                $selected = $selectedids && in_array($id, (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = $disabledids && in_array($id, (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value = array_merge($value, array('selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer));
-                $value = array_combine(array_map(function ($k) {
-                    return '@' . $k;
-                }, array_keys($value)), $value);
-                $nstr = strtr((($value["@{$this->pidname}"] == 0 || $this->getChild($id)) && $toptpl ? $toptpl : $itemtpl), $value);
-                $ret .= $nstr;
-                $ret .= $this->getTree($id, $itemtpl, $selectedids, $disabledids, $itemprefix . $k . $this->nbsp, $toptpl);
-                $number++;
-            }
+
+        if (!$childs) {
+            return $ret;
+        }
+
+        $selectedArr = is_array($selectedids) ? $selectedids : explode(',', $selectedids);
+        $disabledArr = is_array($disabledids) ? $disabledids : explode(',', $disabledids);
+
+        $total = count($childs);
+        $number = 1;
+
+        foreach ($childs as $value) {
+            $id = $value['id'];
+            $isLast = ($number === $total);
+            $prefixIcon = $isLast ? $this->icon[2] : $this->icon[1];
+            $suffixIcon = $itemprefix ? ($isLast ? $this->nbsp : $this->icon[0]) : '';
+
+            $spacer = $itemprefix ? $itemprefix . $prefixIcon : '';
+
+            $isTopNode = ($value[$this->pidname] == 0 || !empty($this->childrenMap[$id]));
+            $tpl = ($isTopNode && $toptpl) ? $toptpl : $itemtpl;
+
+            $tempValue = $this->buildTemplateVars($value);
+            $tempValue['@selected'] = $selectedids && in_array($id, $selectedArr) ? 'selected' : '';
+            $tempValue['@disabled'] = $disabledids && in_array($id, $disabledArr) ? 'disabled' : '';
+            $tempValue['@spacer'] = $spacer;
+
+            $ret .= strtr($tpl, $tempValue);
+            $ret .= $this->getTree($id, $itemtpl, $selectedids, $disabledids, $itemprefix . $suffixIcon . $this->nbsp, $toptpl);
+            $number++;
         }
         return $ret;
     }
 
     /**
-     * 树型结构UL
-     * @param int    $myid        表示获得这个ID下的所有子级
-     * @param string $itemtpl     条目模板 如："<li value=@id @selected @disabled>@name @childlist</li>"
-     * @param string $selectedids 选中的ID
-     * @param string $disabledids 禁用的ID
-     * @param string $wraptag     子列表包裹标签
-     * @param string $wrapattr    子列表包裹属性
-     * @return string
+     * 生成树型结构 UL
      */
     public function getTreeUl($myid, $itemtpl, $selectedids = '', $disabledids = '', $wraptag = 'ul', $wrapattr = '')
     {
         $str = '';
         $childs = $this->getChild($myid);
-        if ($childs) {
-            foreach ($childs as $value) {
-                $id = $value['id'];
-                unset($value['child']);
-                $selected = $selectedids && in_array($id, (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = $disabledids && in_array($id, (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value = array_merge($value, array('selected' => $selected, 'disabled' => $disabled));
-                $value = array_combine(array_map(function ($k) {
-                    return '@' . $k;
-                }, array_keys($value)), $value);
-                $nstr = strtr($itemtpl, $value);
-                $childdata = $this->getTreeUl($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr);
-                $childlist = $childdata ? "<{$wraptag} {$wrapattr}>" . $childdata . "</{$wraptag}>" : "";
-                $str .= strtr($nstr, array('@childlist' => $childlist));
-            }
+
+        if (!$childs) {
+            return $str;
+        }
+
+        $selectedArr = is_array($selectedids) ? $selectedids : explode(',', $selectedids);
+        $disabledArr = is_array($disabledids) ? $disabledids : explode(',', $disabledids);
+
+        foreach ($childs as $value) {
+            $id = $value['id'];
+
+            $tempValue = $this->buildTemplateVars($value);
+            $tempValue['@selected'] = $selectedids && in_array($id, $selectedArr) ? 'selected' : '';
+            $tempValue['@disabled'] = $disabledids && in_array($id, $disabledArr) ? 'disabled' : '';
+
+            $childdata = $this->getTreeUl($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr);
+            $childlist = $childdata ? "<{$wraptag} {$wrapattr}>{$childdata}</{$wraptag}>" : '';
+
+            $tempValue['@childlist'] = $childlist;
+
+            $str .= strtr($itemtpl, $tempValue);
         }
         return $str;
     }
 
     /**
-     * 菜单数据
-     * @param int    $myid
-     * @param string $itemtpl
-     * @param mixed  $selectedids
-     * @param mixed  $disabledids
-     * @param string $wraptag
-     * @param string $wrapattr
-     * @param int    $deeplevel
-     * @return string
+     * 生成菜单数据 (适配 FastAdmin 侧边栏逻辑)
      */
     public function getTreeMenu($myid, $itemtpl, $selectedids = '', $disabledids = '', $wraptag = 'ul', $wrapattr = '', $deeplevel = 0)
     {
         $str = '';
         $childs = $this->getChild($myid);
-        if ($childs) {
-            foreach ($childs as $value) {
-                $id = $value['id'];
-                unset($value['child']);
-                $selected = in_array($id, (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = in_array($id, (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value = array_merge($value, array('selected' => $selected, 'disabled' => $disabled));
-                $value = array_combine(array_map(function ($k) {
-                    return '@' . $k;
-                }, array_keys($value)), $value);
-                $bakvalue = array_intersect_key($value, array_flip(['@url', '@caret', '@class']));
-                $value = array_diff_key($value, $bakvalue);
-                $nstr = strtr($itemtpl, $value);
-                $value = array_merge($value, $bakvalue);
-                $childdata = $this->getTreeMenu($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr, $deeplevel + 1);
-                $childlist = $childdata ? "<{$wraptag} {$wrapattr}>" . $childdata . "</{$wraptag}>" : "";
-                $childlist = strtr($childlist, array('@class' => $childdata ? 'last' : ''));
-                $value = array(
-                    '@childlist' => $childlist,
-                    '@url'       => $childdata || !isset($value['@url']) ? "javascript:;" : $value['@url'],
-                    '@addtabs'   => $childdata || !isset($value['@url']) || stripos($value['@url'], '/') !== 0 || preg_match('/([?&])ref=/', $value['@url']) ? "" : (stripos($value['@url'], "?") !== false ? "&" : "?") . "ref=addtabs",
-                    '@caret'     => ($childdata && (!isset($value['@badge']) || !$value['@badge']) ? '<i class="fa fa-angle-left"></i>' : ''),
-                    '@badge'     => $value['@badge'] ?? '',
-                    '@class'     => ($selected ? ' active' : '') . ($disabled ? ' disabled' : '') . ($childdata ? ' treeview' . (config('fastadmin.show_submenu') ? ' treeview-open' : '') : ''),
-                );
-                $str .= strtr($nstr, $value);
+
+        if (!$childs) {
+            return $str;
+        }
+
+        $selectedArr = is_array($selectedids) ? $selectedids : explode(',', $selectedids);
+        $disabledArr = is_array($disabledids) ? $disabledids : explode(',', $disabledids);
+
+        foreach ($childs as $value) {
+            $id = $value['id'];
+
+            $selected = in_array($id, $selectedArr);
+            $disabled = in_array($id, $disabledArr);
+
+            $childdata = $this->getTreeMenu($id, $itemtpl, $selectedids, $disabledids, $wraptag, $wrapattr, $deeplevel + 1);
+            $childlist = $childdata ? "<{$wraptag} {$wrapattr}>{$childdata}</{$wraptag}>" : '';
+            $childlist = strtr($childlist, ['@class' => $childdata ? 'last' : '']);
+
+            $hasChild = !empty($childdata);
+            $url = $value['url'] ?? '';
+
+            $addtabs = '';
+            if (!$hasChild && isset($value['url']) && stripos($value['url'], '/') === 0 && !preg_match('/([?&])ref=/', $value['url'])) {
+                $addtabs = (stripos($value['url'], '?') !== false ? '&' : '?') . 'ref=addtabs';
             }
+
+            $caret = ($hasChild && (!isset($value['badge']) || $value['badge'] == '')) ? '<i class="fa fa-angle-left"></i>' : '';
+
+            $classArr = [];
+            if ($selected) {
+                $classArr[] = 'active';
+            }
+            if ($disabled) {
+                $classArr[] = 'disabled';
+            }
+            if ($hasChild) {
+                $classArr[] = 'treeview';
+                $isActive = stripos($childlist, 'class="active"') !== false;
+                if (config('fastadmin.show_submenu') || $isActive) {
+                    $classArr[] = 'treeview-open';
+                    if ($isActive) {
+                        $classArr[] = 'active';
+                    }
+                }
+            }
+
+            $tempValue = $this->buildTemplateVars($value);
+            $tempValue['@selected'] = $selected ? 'selected' : '';
+            $tempValue['@disabled'] = $disabled ? 'disabled' : '';
+            $tempValue['@childlist'] = $childlist;
+            $tempValue['@url'] = ($hasChild || !$url) ? 'javascript:;' : $url;
+            $tempValue['@addtabs'] = $addtabs;
+            $tempValue['@caret'] = $caret;
+            $tempValue['@badge'] = $value['badge'] ?? '';
+            $tempValue['@class'] = implode(' ', $classArr);
+
+            $str .= strtr($itemtpl, $tempValue);
         }
         return $str;
     }
 
     /**
-     * 特殊
-     * @param integer $myid        要查询的ID
-     * @param string  $itemtpl1    第一种HTML代码方式
-     * @param string  $itemtpl2    第二种HTML代码方式
-     * @param mixed   $selectedids 默认选中
-     * @param mixed   $disabledids 禁用
-     * @param string  $itemprefix  前缀
-     * @return string
-     */
-    public function getTreeSpecial($myid, $itemtpl1, $itemtpl2, $selectedids = 0, $disabledids = 0, $itemprefix = '')
-    {
-        $ret = '';
-        $number = 1;
-        $childs = $this->getChild($myid);
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $id => $value) {
-                $j = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer = $itemprefix ? $itemprefix . $j : '';
-                $selected = $selectedids && in_array($id, (is_array($selectedids) ? $selectedids : explode(',', $selectedids))) ? 'selected' : '';
-                $disabled = $disabledids && in_array($id, (is_array($disabledids) ? $disabledids : explode(',', $disabledids))) ? 'disabled' : '';
-                $value = array_merge($value, array('selected' => $selected, 'disabled' => $disabled, 'spacer' => $spacer));
-                $value = array_combine(array_map(function ($k) {
-                    return '@' . $k;
-                }, array_keys($value)), $value);
-                $nstr = strtr(!isset($value['@disabled']) || !$value['@disabled'] ? $itemtpl1 : $itemtpl2, $value);
-
-                $ret .= $nstr;
-                $ret .= $this->getTreeSpecial($id, $itemtpl1, $itemtpl2, $selectedids, $disabledids, $itemprefix . $k . $this->nbsp);
-                $number++;
-            }
-        }
-        return $ret;
-    }
-
-    /**
-     *
-     * 获取树状数组
-     * @param string $myid       要查询的ID
-     * @param string $itemprefix 前缀
-     * @return array
+     * 获取树状数组 (嵌套结构)
      */
     public function getTreeArray($myid, $itemprefix = '')
     {
         $childs = $this->getChild($myid);
-        $n = 0;
         $data = [];
+
+        $total = count($childs);
         $number = 1;
-        if ($childs) {
-            $total = count($childs);
-            foreach ($childs as $id => $value) {
-                $j = $k = '';
-                if ($number == $total) {
-                    $j .= $this->icon[2];
-                    $k = $itemprefix ? $this->nbsp : '';
-                } else {
-                    $j .= $this->icon[1];
-                    $k = $itemprefix ? $this->icon[0] : '';
-                }
-                $spacer = $itemprefix ? $itemprefix . $j : '';
-                $value['spacer'] = $spacer;
-                $data[$n] = $value;
-                $data[$n]['childlist'] = $this->getTreeArray($id, $itemprefix . $k . $this->nbsp);
-                $n++;
-                $number++;
-            }
+
+        foreach ($childs as $value) {
+            $id = $value['id'];
+            $isLast = ($number === $total);
+            $prefixIcon = $isLast ? $this->icon[2] : $this->icon[1];
+            $suffixIcon = $itemprefix ? ($isLast ? $this->nbsp : $this->icon[0]) : '';
+
+            $value['spacer'] = $itemprefix ? $itemprefix . $prefixIcon : '';
+            $value['childlist'] = $this->getTreeArray($id, $itemprefix . $suffixIcon . $this->nbsp);
+
+            $data[] = $value;
+            $number++;
         }
         return $data;
     }
 
     /**
-     * 将getTreeArray的结果返回为二维数组
-     * @param array  $data
-     * @param string $field
-     * @return array
+     * 将 getTreeArray 的结果扁平化为二维数组 (带Spacer)
      */
     public function getTreeList($data = [], $field = 'name')
     {
         $arr = [];
-        foreach ($data as $k => $v) {
+        foreach ($data as $v) {
             $childlist = $v['childlist'] ?? [];
             unset($v['childlist']);
-            $v[$field] = $v['spacer'] . ' ' . $v[$field];
+
+            $v[$field] = $v['spacer'] . ' ' . ($v[$field] ?? '');
             $v['haschild'] = $childlist ? 1 : 0;
-            if ($v['id']) {
+
+            if (isset($v['id'])) {
                 $arr[] = $v;
             }
+
             if ($childlist) {
                 $arr = array_merge($arr, $this->getTreeList($childlist, $field));
             }
@@ -436,54 +398,64 @@ class Tree
         return $arr;
     }
 
+    /**
+     * 现代化的树形转扁平化处理
+     * @param int $pid
+     * @return array
+     */
     public function getTreeArrayList($pid = 0)
     {
-        $map = [];
-        $data = [];
-
-        $items = $this->arr;
-
-        foreach ($items as &$item) {
-            $item['children'] = []; // 初始化子节点
-            $map[$item['id']] = &$item;
+        $items = [];
+        foreach ($this->data as $id => $item) {
+            $item['children'] = [];
+            $items[$id] = $item;
         }
-        unset($item);
 
-        foreach ($items as &$item) {
+        $tree = [];
+        foreach ($items as $id => &$item) {
             if ($item[$this->pidname] == $pid) {
-                $data[] = &$item;
+                $tree[] = &$item;
             } else {
-                if (isset($map[$item[$this->pidname]])) {
-                    $map[$item[$this->pidname]]['children'][] = &$item;
+                if (isset($items[$item[$this->pidname]])) {
+                    $items[$item[$this->pidname]]['children'][] = &$item;
                 }
             }
         }
         unset($item);
 
-        return $this->getFlattenTree($data);
+        return $this->getFlattenTree($tree);
     }
 
     /**
-     * 将多维树形结构数据扁平化处理
-     *
-     * 该函数递归遍历树形结构，将嵌套的节点展开为一维数组，
-     * 并为每个节点添加层级标识
-     *
-     * @param array $data   树形结构数据，每个节点可能包含children子节点
-     * @param int   $level  当前节点的层级深度，默认为0（根节点）
-     * @param array &$result 引用传递的结果数组，用于存储扁平化后的所有节点
-     *
-     * @return array 扁平化后的节点数组，每个节点包含原始数据和level层级信息
+     * 递归扁平化
      */
     public function getFlattenTree($data, $level = 0, &$result = [])
     {
         foreach ($data as $node) {
+            $children = $node['children'] ?? [];
+            unset($node['children']);
+
             $node['level'] = $level;
+            $node['haschild'] = $children ? 1 : 0;
+
             $result[] = $node;
-            if (!empty($node['children'])) {
-                $this->getFlattenTree($node['children'], $level + 1, $result);
+
+            if ($children) {
+                $this->getFlattenTree($children, $level + 1, $result);
             }
         }
         return $result;
+    }
+
+    /**
+     * 构建模板变量 (将 @key => value 映射)
+     */
+    protected function buildTemplateVars(array $value)
+    {
+        $tempValue = [];
+        foreach ($value as $k => $v) {
+            $tempValue['@' . $k] = $v;
+        }
+        return $tempValue;
     }
 }

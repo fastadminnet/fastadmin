@@ -1,9 +1,9 @@
 <!-- Logo -->
 <a href="javascript:;" class="logo">
     <!-- 迷你模式下Logo的大小为50X50 -->
-    <span class="logo-mini">{$site.name|mb_substr=0,4,'utf-8'|mb_strtoupper='utf-8'|htmlentities}</span>
+    <span class="logo-mini"><i class="fa fa-cube"></i></span>
     <!-- 普通模式下Logo -->
-    <span class="logo-lg">{$site.name|htmlentities}</span>
+    <span class="logo-title">{$site.name|htmlentities}</span>
 </a>
 
 <!-- 顶部通栏样式 -->
@@ -13,27 +13,29 @@
     <div id="firstnav">
         <!-- 边栏切换按钮-->
         <a href="#" class="sidebar-toggle" data-toggle="offcanvas" role="button">
-            <span class="sr-only">{:__('Toggle navigation')}</span>
+            <i class="fa fa-align-justify"></i>
         </a>
 
-        <!--如果不想在顶部显示角标,则给ul加上disable-top-badge类即可-->
-        <ul class="nav nav-tabs nav-addtabs disable-top-badge hidden-xs" role="tablist">
-            {if !$Think.config.fastadmin.simplenav}
-            {:$navlist}
-            {/if}
-        </ul>
+        <div class="nav-tabs-wrapper">
+            <!--如果不想在顶部显示角标,则给ul加上disable-top-badge类即可-->
+            <ul class="nav nav-tabs nav-addtabs disable-top-badge hidden-xs" role="tablist">
+                {if !$Think.config.fastadmin.simplenav}
+                {:$navlist}
+                {/if}
+            </ul>
+        </div>
 
-        <div class="navbar-custom-menu">
+        <div class="navbar-toolbar">
             <ul class="nav navbar-nav">
 
                 <li class="hidden-xs">
-                    <a href="__PUBLIC__" target="_blank"><i class="fa fa-home" style="font-size:14px;"></i> {:__('Home')}</a>
+                    <a href="__PUBLIC__" target="_blank"><i class="fa fa-home"></i> {:__('Home')}</a>
                 </li>
 
                 <!-- 清除缓存 -->
-                <li class="hidden-xs">
+                <li class="dropdown">
                     <a href="javascript:;" data-toggle="dropdown" title="{:__('Wipe cache')}">
-                        <i class="fa fa-trash"></i> {:__('Wipe cache')}
+                        <i class="fa fa-trash"></i> <span class="hidden-xs">{:__('Wipe cache')}</span>
                     </a>
                     <ul class="dropdown-menu wipecache">
                         <li><a href="javascript:;" data-type="all"><i class="fa fa-trash fa-fw"></i> {:__('Wipe all cache')}</a></li>
@@ -49,7 +51,7 @@
 
                 <!-- 多语言列表 -->
                 {if $Think.config.lang_switch_on}
-                <li class="hidden-xs">
+                <li class="dropdown hidden-xs">
                     <a href="javascript:;" class="dropdown-toggle" data-toggle="dropdown"><i class="fa fa-language"></i></a>
                     <ul class="dropdown-menu">
                         <li class="{$config['language']=='zh-cn'?'active':''}">
@@ -69,11 +71,16 @@
 
                 <!-- 调试模式提示（仅开发环境显示） -->
                 {if $Think.config.app_debug}
-                <li class="debug-mode-menu hidden-xs">
-                    <a href="javascript:;" class="debug-mode-badge" aria-label="{:__('Debug mode')}"><i class="fa fa-bug"></i> {:__('Debug mode')}</a>
-                    <div class="debug-mode-popover" role="tooltip">
-                        <div class="debug-mode-popover-title"><i class="fa fa-bug"></i> {:__('Debug mode tips title')}</div>
-                        <div class="debug-mode-popover-body">{:__('Debug mode tips')}</div>
+                <li class="dropdown debug-mode-menu hidden-xs">
+                    <a href="javascript:;" class="dropdown-toggle" data-toggle="dropdown" aria-label="{:__('Debug mode')}"><i class="fa fa-bug"></i> {:__('Debug mode')}</a>
+                    <div class="dropdown-menu" role="tooltip">
+                        <div class="debug-tips-header">
+                            <i class="fa fa-bug"></i>
+                            <span>{:__('Debug mode tips title')}</span>
+                        </div>
+                        <div class="debug-tips-body">
+                            {:__('Debug mode tips')}
+                        </div>
                     </div>
                 </li>
                 {/if}
@@ -93,16 +100,6 @@
                                 {$admin.nickname|htmlentities}
                                 <small>{$admin.logintime|date="Y-m-d H:i:s",###}</small>
                             </p>
-                        </li>
-                        <li class="user-body">
-                            <div class="visible-xs">
-                                <div class="pull-left">
-                                    <a href="__PUBLIC__" target="_blank"><i class="fa fa-home" style="font-size:14px;"></i> {:__('Home')}</a>
-                                </div>
-                                <div class="pull-right">
-                                    <a href="javascript:;" data-type="all" class="wipecache"><i class="fa fa-trash fa-fw"></i> {:__('Wipe all cache')}</a>
-                                </div>
-                            </div>
                         </li>
                         <!-- Menu Footer-->
                         <li class="user-footer">
@@ -130,10 +127,10 @@
     <div id="secondnav">
         <ul class="nav nav-tabs nav-addtabs disable-top-badge" role="tablist">
             {if $fixedmenu}
-            <li role="presentation" id="tab_{$fixedmenu.id|htmlentities}" class="{:$referermenu?'':'active'}"><a href="#con_{$fixedmenu.id|htmlentities}" node-id="{$fixedmenu.id|htmlentities}" aria-controls="{$fixedmenu.id|htmlentities}" role="tab" data-toggle="tab"><i class="fa fa-dashboard fa-fw"></i> <span>{$fixedmenu.title|htmlentities}</span> <span class="pull-right-container"> </span></a></li>
+            <li role="presentation" id="second_tab_{$fixedmenu.id|htmlentities}" class="{:$referermenu?'':'active'}"><a href="#con_{$fixedmenu.id|htmlentities}" data-id="{$fixedmenu.id|htmlentities}" aria-controls="{$fixedmenu.id|htmlentities}" role="tab" data-toggle="tab"><i class="fa {$fixedmenu.icon|htmlentities} fa-fw"></i> <span>{$fixedmenu.title|htmlentities}</span></a></li>
             {/if}
             {if $referermenu}
-            <li role="presentation" id="tab_{$referermenu.id|htmlentities}" class="active"><a href="#con_{$referermenu.id|htmlentities}" node-id="{$referermenu.id|htmlentities}" aria-controls="{$referermenu.id|htmlentities}" role="tab" data-toggle="tab"><i class="fa fa-list fa-fw"></i> <span>{$referermenu.title|htmlentities}</span> <span class="pull-right-container"> </span></a> <i class="close-tab fa fa-remove"></i></li>
+            <li role="presentation" id="second_tab_{$referermenu.id|htmlentities}" class="active"><a href="#con_{$referermenu.id|htmlentities}" data-id="{$referermenu.id|htmlentities}" aria-controls="{$referermenu.id|htmlentities}" role="tab" data-toggle="tab"><i class="fa fa-circle-o fa-fw"></i> <span>{$referermenu.title|htmlentities}</span></a> <span class="tab-close"></span></li>
             {/if}
         </ul>
     </div>

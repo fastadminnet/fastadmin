@@ -3,7 +3,6 @@
 namespace app\admin\library\traits;
 
 use app\admin\library\Auth;
-use Exception;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Reader\Xls;
@@ -14,7 +13,6 @@ use think\db\exception\DataNotFoundException;
 use think\db\exception\ModelNotFoundException;
 use think\exception\DbException;
 use think\exception\PDOException;
-use think\exception\ValidateException;
 use think\Hook;
 use think\response\Json;
 use think\Validate;
@@ -134,7 +132,7 @@ trait Backend
             }
             $result = $this->model->allowField(true)->save($params);
             Db::commit();
-        } catch (ValidateException|PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -185,7 +183,7 @@ trait Backend
             }
             $result = $row->allowField(true)->save($params);
             Db::commit();
-        } catch (ValidateException|PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -227,7 +225,7 @@ trait Backend
                 $count += $item->delete();
             }
             Db::commit();
-        } catch (PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -265,7 +263,7 @@ trait Backend
                 $count += $item->delete(true);
             }
             Db::commit();
-        } catch (PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -303,7 +301,7 @@ trait Backend
                 $count += $item->restore();
             }
             Db::commit();
-        } catch (PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -349,7 +347,7 @@ trait Backend
                 $count += $item->allowField(true)->isUpdate(true)->save($values);
             }
             Db::commit();
-        } catch (PDOException|Exception $e) {
+        } catch (\Throwable $e) {
             Db::rollback();
             $this->error($e->getMessage());
         }
@@ -470,7 +468,7 @@ trait Backend
             // 提交事务
             Db::commit();
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // 发生异常时回滚事务
             Db::rollback();
             $this->error();
@@ -598,7 +596,7 @@ trait Backend
                     $insert[] = $row;
                 }
             }
-        } catch (Exception $exception) {
+        } catch (\Throwable $exception) {
             $this->error($exception->getMessage());
         }
         if (!$insert) {
@@ -652,7 +650,7 @@ trait Backend
                 $msg = "导入失败，包含【{$matches[1]}】的记录已存在";
             };
             $this->error($msg);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->error($e->getMessage());
         }
 

@@ -94,15 +94,24 @@ class Admin extends Backend
             }
             list($where, $sort, $order, $offset, $limit) = $this->buildparams();
 
-            $list = $this->model
+            $model = $this->model
                 ->where($where)
-                ->where('id', 'in', $this->childrenAdminIds)
                 ->field(['password', 'salt', 'token'], true)
-                ->order($sort, $order)
-                ->paginate($limit);
+                ->order($sort, $order);
+
+            if ($this->auth->isSuperAdmin()) {
+                // 超管拥有全部权限，无需额外限制
+                $list = $model->paginate($limit);
+            } else {
+                $list = $model->where('id', 'in', function ($query) {
+                    $query->table('auth_group_access')
+                        ->where('group_id', 'in', $this->childrenGroupIds)
+                        ->field('uid');
+                })->paginate($limit);
+            }
 
             foreach ($list as $k => &$v) {
-                $groups = isset($adminGroupName[$v['id']]) ? $adminGroupName[$v['id']] : [];
+                $groups = $adminGroupName[$v['id']] ?? [];
                 $v['groups'] = implode(',', array_keys($groups));
                 $v['groups_text'] = implode(',', array_values($groups));
             }

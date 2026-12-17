@@ -100,7 +100,7 @@ define(['jquery', 'bootstrap', 'toastr', 'layer', 'lang'], function ($, undefine
                             form.data("validator-options", {
                                 valid: function (ret) {
                                     data.captcha = $("input[name=captcha]", form).val();
-                                    if(data.captcha.length < 4){
+                                    if (data.captcha.length < 4) {
                                         Toastr.error("验证码不正确");
                                         $("input[name=captcha]", form).focus();
                                         return false;
@@ -339,9 +339,18 @@ define(['jquery', 'bootstrap', 'toastr', 'layer', 'lang'], function ($, undefine
                     time: 2000
                 }, callback);
             },
+            decodeHtmlEntities: function (escapedText) {
+                if (typeof escapedText === 'string') {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(escapedText, 'text/html');
+                    return doc.documentElement.textContent;
+                } else {
+                    return String(escapedText);
+                }
+            },
             escape: function (text) {
                 if (typeof text === 'string') {
-                    return text
+                    return Fast.api.decodeHtmlEntities(text)
                         .replace(/&/g, '&amp;')
                         .replace(/</g, '&lt;')
                         .replace(/>/g, '&gt;')
@@ -349,7 +358,7 @@ define(['jquery', 'bootstrap', 'toastr', 'layer', 'lang'], function ($, undefine
                         .replace(/'/g, '&#039;')
                         .replace(/`/g, '&#x60;');
                 }
-                return text;
+                return String(text);
             },
             toastr: Toastr,
             layer: Layer

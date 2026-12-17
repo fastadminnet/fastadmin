@@ -1,0 +1,103 @@
+// ============================================
+// Skin-light
+// 左侧边栏背景为白色
+// ============================================
+
+html.skin-light {
+
+    // 主色 - 绿色
+    --primary: var(--primary-color);
+    --primary-rgb: var(--primary-color-rgb);
+
+    // 侧边栏 - 白色背景
+    --sidebar-bg: #ffffff;
+    --sidebar-color: #555555;
+    --sidebar-hover-bg: #f7f7f7;
+    --sidebar-hover-color: var(--primary-color);
+    --sidebar-active-bg: rgba(var(--primary-color-rgb), 0.06);
+    --sidebar-active-color: var(--primary-color);
+    --sidebar-active-left-border-color: var(--primary-color);
+    --sidebar-scrollbar-color: rgba(0, 0, 0, 0.1);
+    --sidebar-submenu-bg: #fafafa;
+    --sidebar-submenu-hover-bg: #f5f5f5;
+    --sidebar-submenu-active-color: var(--primary-color);
+
+    // Logo - 绿色背景
+    --logo-bg: var(--primary-color);
+    --logo-color: #ffffff;
+
+    // Header - 绿色背景
+    --header-bg: var(--primary-color);
+    --header-color: #ffffff;
+    --header-hover-bg: rgba(0, 0, 0, 0.1);
+    --header-border-bottom: rgba(0, 0, 0, 0.05);
+
+    // Firstnav - 绿色背景
+    --firstnav-bg: var(--primary-color);
+    --firstnav-tab-color: rgba(255, 255, 255, 0.85);
+    --firstnav-tab-bg: rgba(0, 0, 0, 0.06);
+    --firstnav-tab-border: 1px solid transparent;
+    --firstnav-tab-hover-color: #ffffff;
+    --firstnav-tab-hover-bg: rgba(0, 0, 0, 0.15);
+    --firstnav-tab-hover-border: 1px solid rgba(255, 255, 255, 0.1);
+    --firstnav-tab-active-color: #ffffff;
+    --firstnav-tab-active-bg: rgba(255, 255, 255, 0.1);
+    --firstnav-tab-active-border: 1px solid rgba(255, 255, 255, 0.1);
+    --firstnav-tab-close-color: rgba(255, 255, 255, 0.6);
+    --firstnav-tab-close-hover-color: #ffffff;
+    --firstnav-tab-close-hover-bg: rgba(0, 0, 0, 0.15);
+
+    // Secondnav - 白色背景
+    --secondnav-bg: #ffffff;
+    --secondnav-border: #e4e6ef;
+    --secondnav-tab-color: #64748b;
+    --secondnav-tab-bg: #f4f4f4;
+    --secondnav-tab-hover-color: var(--primary-color);
+    --secondnav-tab-hover-bg: #ececec;
+    --secondnav-tab-active-color: var(--primary-color);
+    --secondnav-tab-active-bg: #ffffff;
+    --secondnav-tab-active-border: 1px solid var(--primary-color);
+
+    // 搜索框
+    --sidebar-search-bg: #f7f7f7;
+    --sidebar-search-border: 1px solid #e4e6ef;
+    --sidebar-search-color: #555555;
+
+    // 搜索结果
+    --menuresult-bg: #ffffff;
+    --menuresult-color: #555555;
+    --menuresult-border: 1px solid #e4e6ef;
+    --menuresult-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+    --menuresult-hover-bg: #f7f7f7;
+    --menuresult-hover-color: var(--primary-color);
+
+    .sidebar {
+        box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+
+        .user-panel .info p {
+            color: var(--sidebar-color);
+        }
+
+        .sidebar-form .btn {
+            color: var(--sidebar-color);
+        }
+    }
+
+    .treeview-menu > li > a {
+        color: var(--text-color);
+    }
+
+    li.treeview-open > a {
+        color: var(--text-color);
+        background: #f1f1f1;
+    }
+
+    --sidebar-submenu-bg: #f7f7f7;
+
+    @media (max-width: 767px) {
+        .mobilenav > a {
+            color: #fff;
+            background: var(--primary-color);
+        }
+    }
+}

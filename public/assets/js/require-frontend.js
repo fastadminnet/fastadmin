@@ -37,7 +37,6 @@ require.config({
         'dragsort': '../libs/fastadmin-dragsort/jquery.dragsort',
         'sortable': '../libs/Sortable/Sortable.min',
         'addtabs': '../libs/fastadmin-addtabs/jquery.addtabs',
-        'slimscroll': '../libs/jquery-slimscroll/jquery.slimscroll',
         'validator': '../libs/nice-validator/dist/jquery.validator',
         'validator-lang': '../libs/nice-validator/dist/local/zh-CN',
         'toastr': '../libs/toastr/toastr',
@@ -99,7 +98,7 @@ require.config({
             exports: '$.fn.extend'
         },
         'adminlte': {
-            deps: ['bootstrap', 'slimscroll'],
+            deps: ['bootstrap'],
             exports: '$.AdminLTE'
         },
         'bootstrap-daterangepicker': [

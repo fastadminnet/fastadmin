@@ -451,7 +451,7 @@ class Auth extends \fast\Auth
         // 读取管理员当前拥有的权限节点
         $userRule = $this->getRuleList();
         $selected = $referer = [];
-        $refererUrl = Session::get('referer');
+        $refererUrl = Session::pull('referer');
         // 必须将结果集转换为数组
         $ruleList = collection(\app\admin\model\AuthRule::where('status', 'normal')
             ->where('ismenu', 1)
@@ -480,6 +480,7 @@ class Auth extends \fast\Auth
             $v['url'] = preg_match("/^((?:[a-z]+:)?\/\/|data:image\/)(.*)/i", $v['url']) ? $v['url'] : url($v['url']);
             $v['menuclass'] = in_array($v['menutype'], ['dialog', 'ajax']) ? 'btn-' . $v['menutype'] : '';
             $v['menutabs'] = !$v['menutype'] || in_array($v['menutype'], ['default', 'addtabs']) ? 'addtabs="' . $v['id'] . '"' : '';
+            $v['extend'] = preg_match('/^(?!on)[a-zA-Z_-][\w-]*="[\w\p{L}-]*"(?:\s+(?!on)[a-zA-Z_-][\w\p{L}-]*="[\w-]*")*$/iu', trim($v['extend'])) ? $v['extend'] : '';
             $selected = $v['name'] == $fixedPage ? $v : $selected;
             $referer = $v['url'] == $refererUrl ? $v : $referer;
         }
@@ -492,6 +493,16 @@ class Auth extends \fast\Auth
         }
         if ($selected == $referer) {
             $referer = [];
+        } else {
+            //如果未在菜单中找到referer相关数据，则自定义
+            if (!$referer && $refererUrl) {
+                $referer = [
+                    'id' => 0,
+                    'url' => $refererUrl,
+                    'title' => '',
+                    'icon' => 'fa fa-circle-o',
+                ];
+            }
         }
 
         $select_id = $referer ? $referer['id'] : ($selected ? $selected['id'] : 0);
@@ -521,7 +532,7 @@ class Auth extends \fast\Auth
                 );
                 $current = in_array($item['id'], $selectParentIds);
                 $url = $childList ? 'javascript:;' : $item['url'];
-                $addtabs = $childList || !$url || stripos($url, '/') === 0 || preg_match('/([?&])ref=/', $url) ? "" : (stripos($url, "?") !== false ? "&" : "?") . "ref=" . ($item['menutype'] ?: 'addtabs');
+                $addtabs = $childList || !$url || (stripos($url, '/') === 0 && $item['menutype'] === 'blank') || preg_match('/([?&])ref=/', $url) ? "" : (stripos($url, "?") !== false ? "&" : "?") . "ref=" . ($item['menutype'] ?: 'addtabs');
                 $childList = str_replace(
                     '" pid="' . $item['id'] . '"',
                     ' ' . ($current ? '' : 'hidden') . '" pid="' . $item['id'] . '"',
@@ -542,10 +553,10 @@ class Auth extends \fast\Auth
                 'class="treeview-menu' . ($showSubmenu ? ' menu-open' : '') . '"'
             );
             if ($selected) {
-                $nav .= '<li role="presentation" id="tab_' . $selected['id'] . '" class="' . ($referer ? '' : 'active') . '"><a href="#con_' . $selected['id'] . '" node-id="' . $selected['id'] . '" aria-controls="' . $selected['id'] . '" role="tab" data-toggle="tab"><i class="' . $selected['icon'] . ' fa-fw"></i> <span>' . $selected['title'] . '</span> </a></li>';
+                $nav .= '<li role="presentation" id="tab_' . $selected['id'] . '" class="' . ($referer ? '' : 'active') . '"><a href="#con_' . $selected['id'] . '" data-id="' . $selected['id'] . '" node-id="' . $selected['id'] . '" aria-controls="' . $selected['id'] . '" role="tab" data-toggle="tab"><i class="' . $selected['icon'] . ' fa-fw"></i> <span>' . $selected['title'] . '</span> </a></li>';
             }
             if ($referer) {
-                $nav .= '<li role="presentation" id="tab_' . $referer['id'] . '" class="active"><a href="#con_' . $referer['id'] . '" node-id="' . $referer['id'] . '" aria-controls="' . $referer['id'] . '" role="tab" data-toggle="tab"><i class="' . $referer['icon'] . ' fa-fw"></i> <span>' . $referer['title'] . '</span> </a> <i class="close-tab fa fa-remove"></i></li>';
+                $nav .= '<li role="presentation" id="tab_' . $referer['id'] . '" class="active"><a href="#con_' . $referer['id'] . '" data-id="' . $referer['id'] . '" node-id="' . $referer['id'] . '" aria-controls="' . $referer['id'] . '" role="tab" data-toggle="tab"><i class="' . $referer['icon'] . ' fa-fw"></i> <span>' . $referer['title'] . '</span> </a> <span class="tab-close"></span></li>';
             }
         }
 

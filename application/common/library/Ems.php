@@ -166,7 +166,7 @@ class Ems
                 return false;
             }
 
-            // 删除验证码
+            // 验证成功后删除验证码
             if ($flush) {
                 self::flush($email, $event);
             }

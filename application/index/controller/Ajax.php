@@ -24,6 +24,9 @@ class Ajax extends Frontend
     public function lang()
     {
         $this->request->route(['callback'=>'define']);
+        if($this->request->method(true) !== 'GET') {
+            return jsonp(['errmsg' => '请求类型错误'], 200, [], ['json_encode_param' => JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE]);
+        }
         $header = ['Content-Type' => 'application/javascript'];
         if (!config('app_debug')) {
             $offset = 30 * 60 * 60 * 24; // 缓存一个月
@@ -55,7 +58,7 @@ class Ajax extends Frontend
     public function icon()
     {
         $suffix = $this->request->request("suffix");
-        $suffix = $suffix ? $suffix : "FILE";
+        $suffix = $suffix ?: "FILE";
         $data = build_suffix_image($suffix);
         $header = ['Content-Type' => 'image/svg+xml'];
         $offset = 30 * 60 * 60 * 24; // 缓存一个月

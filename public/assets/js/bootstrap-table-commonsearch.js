@@ -304,8 +304,33 @@
     $.fn.bootstrapTable.utils.combineSearchList = function (list) {
         var searchList = {};
 
-        if (typeof list === 'undefined' || list === null) {
-            return searchList;
+        if (typeof list !== 'undefined') {
+            var isFunction = list.constructor === Function;
+            var isAjax = typeof list === 'object' && typeof list.then === 'function';
+            if (isFunction) {
+                list = list();
+            } else if (isAjax) {
+                $.when(list).done(function (ret) {
+                    // 兼容旧版本在data中返回searchlist
+                    if (typeof ret.data !== 'undefined' && typeof ret.data.searchlist !== 'undefined') {
+                        list = ret.data.searchlist;
+                    } else {
+                        list = ret;
+                    }
+                });
+            }
+            // 兼容旧版本searchList返回字符串直接渲染自定义搜索栏
+            if (typeof list === 'string') {
+                return searchList;
+            }
+            list = Object.assign({}, list);
+            $.each(list, function (key, val) {
+                if (typeof val !== 'undefined' && val.constructor === Object) {
+                    key = val.id;
+                    val = val.name;
+                }
+                searchList[key] = val;
+            });
         }
         if (typeof list === 'function') {
             list = list();
@@ -314,7 +339,7 @@
         if (typeof list === 'string' || (typeof list === 'object' && typeof list.then === 'function')) {
             return searchList;
         }
-        var isArray = list.constructor === Array;
+        var isArray = list && list.constructor === Array;
         $.each(list, function (key, val) {
             if (typeof val !== 'undefined' && val && val.constructor === Object) {
                 key = val.id;

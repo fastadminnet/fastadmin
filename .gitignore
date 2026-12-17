@@ -18,3 +18,4 @@ composer.lock
 node_modules
 .user.ini
 .tests
+.workbuddy

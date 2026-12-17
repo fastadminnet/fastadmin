@@ -1,114 +1,60 @@
-/*
- * Skin: Black
- * -----------
- */
-@import "../bootstrap-less/mixins.less";
-@import "../bootstrap-less/variables.less";
-@import "../fastadmin/variables.less";
-@import "../fastadmin/mixins.less";
+// ============================================
+// Skin-black
+// 左侧边栏为深色背景配合高亮绿色
+// ============================================
 
-@sidebar-dark-submenu-bg: darken(@sidebar-dark-bg, 3%);
-.skin-black {
-    //Navbar & Logo
-    .main-header {
-        .box-shadow(0px 1px 1px rgba(0, 0, 0, 0.05));
+@skin-black: #111;
+@skin-black-dark: #222;
 
-        .navbar-toggle {
-            color: #333;
-        }
+html.skin-black {
+    // 侧边栏 - 深色背景
+    --sidebar-bg: @skin-black;
+    --sidebar-color: rgba(255, 255, 255, 0.7);
+    --sidebar-hover-bg: rgba(255, 255, 255, 0.05);
+    --sidebar-hover-color: #ffffff;
+    --sidebar-active-bg: var(--primary-color);
+    --sidebar-active-color: #fff;
+    --sidebar-active-left-border-color: var(--primary-color);
+    --sidebar-scrollbar-color: rgba(255, 255, 255, 0.12);
+    --sidebar-submenu-bg: @skin-black-dark;
+    --sidebar-submenu-hover-bg: rgba(255, 255, 255, 0.05);
+    --sidebar-submenu-active-color: var(--primary-color);
 
-        .navbar-brand {
-            color: #333;
-            border-right: 1px solid #eee;
-        }
+    // Logo 继承侧边栏
+    --logo-bg: @skin-black;
 
-        .navbar {
-            .navbar-variant(#fff; #666; #444; rgba(0, 0, 0, .02));
+    // 搜索框
+    --sidebar-search-bg: rgba(255, 255, 255, 0.05);
+    --sidebar-search-border: 1px solid rgba(255, 255, 255, 0.08);
+    --sidebar-search-color: rgba(255, 255, 255, 0.7);
 
-            > .sidebar-toggle {
-                color: #333;
-                border-right: 1px solid #eee;
-            }
+    // 搜索结果
+    --menuresult-bg: @skin-black-dark;
+    --menuresult-color: #ffffff;
+    --menuresult-border: 1px solid rgba(255, 255, 255, 0.08);
+    --menuresult-hover-bg: #444;
+    --menuresult-hover-color: #fff;
 
-            .navbar-nav {
-                > li > a {
-                    border-right: 1px solid #eee;
-                }
-            }
+    // 导航激活色
+    --firstnav-tab-active-color: var(--primary-color);
+    --secondnav-tab-active-color: var(--primary-color);
+    --secondnav-tab-active-border: var(--primary-color);
 
-            .navbar-custom-menu .navbar-nav,
-            .navbar-right {
-                > li {
-                    > a {
-                        border-left: 1px solid #eee;
-                        border-left: none;
-                        border-right-width: 0;
-                    }
-                }
-            }
-        }
-
-        .logo {
-            .logo-variant(@sidebar-dark-bg; #fff);
-            border-right: 1px solid @sidebar-dark-bg;
-            @media (max-width: @screen-header-collapse) {
-                .logo-variant(#fff; #222);
-                border-right: none;
-            }
-        }
-
-        li.user-header {
-            background-color: #222;
-        }
-
-        .nav-addtabs > li > a, .nav-addtabs > li.active > a {
-            border-right-color: transparent;
-        }    }
-
-    //Content Header
-    .content-header {
-        background: transparent;
+    .sidebar {
         box-shadow: none;
     }
 
-    //Create the sidebar skin
-    .skin-dark-sidebar(#fff);
-
-    .sidebar-menu > li {
-        > a {
-            border-left: 3px solid transparent;
-            padding-left: 12px;
-        }
+    li.treeview-open > a {
+        background: rgba(0, 0, 0, 0.06);
     }
 
-    @media (min-width: @screen-sm) {
-        &.sidebar-mini.sidebar-collapse .sidebar-menu > li:hover > a > span:not(.pull-right) {
-            margin-left: -3px;
-        }
+    li.treeview-open > .treeview-menu {
+        background: rgba(0, 0, 0, 0.06);
     }
 
-    &.multiplenav {
-        @media (max-width: @screen-header-collapse) {
-            .main-header {
-                .navbar {
-                    .navbar-variant(@sidebar-dark-bg; #fff);
-                }
-
-
-                > .logo {
-                    .logo-variant(@sidebar-dark-bg; #fff);
-                }
-            }
-
-            .sidebar .mobilenav a.btn-app {
-                background: lighten(@sidebar-dark-bg, 10%);
-                color: #fff;
-
-                &.active {
-                    background: #fff;
-                    color: lighten(@sidebar-dark-bg, 10%);
-                }
-            }
+    .treeview-menu  {
+        > li {
+            //padding: 0 0 0 15px;
         }
     }
 }

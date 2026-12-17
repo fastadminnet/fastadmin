@@ -1,403 +1,963 @@
 <style type="text/css">
-    .sm-st {
+    body {
+        background: #f5f7fa;
+        color: #1a1a2e;
+        -webkit-font-smoothing: antialiased;
+        font-size: 14px;
+    }
+
+    .dashboard-wrapper {
+        margin: 0 auto;
+    }
+
+    .row {
+        margin-left: -10px;
+        margin-right: -10px;
+    }
+
+    .row > [class*="col-"] {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    /* ============================================
+       第一行：四个顶部统计卡片
+       ============================================ */
+    .stat-card {
         background: #fff;
-        padding: 20px;
-        -webkit-border-radius: 3px;
-        -moz-border-radius: 3px;
-        border-radius: 3px;
+        border-radius: 12px;
+        padding: 22px 24px 18px;
         margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #f0f0f5;
+        /*box-shadow: 0 2px 5px #0000000a,0 2px 5px #0000000f;*/
+        transition: box-shadow 0.3s ease, transform 0.3s ease;
     }
 
-    .sm-st-icon {
-        width: 60px;
-        height: 60px;
-        display: inline-block;
-        line-height: 60px;
-        text-align: center;
-        font-size: 30px;
-        background: #eee;
-        -webkit-border-radius: 5px;
-        -moz-border-radius: 5px;
-        border-radius: 5px;
-        float: left;
-        margin-right: 10px;
-        color: #fff;
+    .stat-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+        transform: translateY(-2px);
     }
 
-    .sm-st-info {
-        padding-top: 2px;
+    /* 顶部彩色边线 */
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
     }
 
-    .sm-st-info span {
-        display: block;
-        font-size: 24px;
-        font-weight: 600;
+    .stat-card.accent-blue::before {
+        background: linear-gradient(90deg, #3b82f6, #60a5fa);
     }
 
-    .orange {
-        background: #fa8564 !important;
+    .stat-card.accent-purple::before {
+        background: linear-gradient(90deg, #8b5cf6, #a78bfa);
     }
 
-    .tar {
-        background: #45cf95 !important;
+    .stat-card.accent-green::before {
+        background: linear-gradient(90deg, #10b981, #34d399);
     }
 
-    .sm-st .green {
-        background: #86ba41 !important;
+    .stat-card.accent-orange::before {
+        background: linear-gradient(90deg, #f59e0b, #fbbf24);
     }
 
-    .pink {
-        background: #AC75F0 !important;
+    .stat-card.accent-default::before {
+        background: transparent;
     }
 
-    .yellow-b {
-        background: #fdd752 !important;
+    /* 卡片头部：图标 + 百分比 */
+    .stat-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
     }
 
-    .stat-elem {
-
-        background-color: #fff;
-        padding: 18px;
-        border-radius: 40px;
-
-    }
-
-    .stat-info {
-        text-align: center;
-        background-color: #fff;
-        border-radius: 5px;
-        margin-top: -5px;
-        padding: 8px;
-        -webkit-box-shadow: 0 1px 0px rgba(0, 0, 0, 0.05);
-        box-shadow: 0 1px 0px rgba(0, 0, 0, 0.05);
-        font-style: italic;
-    }
-
-    .stat-icon {
-        text-align: center;
-        margin-bottom: 5px;
-    }
-
-    .st-red {
-        background-color: #F05050;
-    }
-
-    .st-green {
-        background-color: #27C24C;
-    }
-
-    .st-violet {
-        background-color: #7266ba;
-    }
-
-    .st-blue {
-        background-color: #23b7e5;
-    }
-
-    .stats .stat-icon {
-        color: #28bb9c;
-        display: inline-block;
-        font-size: 26px;
-        text-align: center;
-        vertical-align: middle;
+    .stat-card-icon {
         width: 50px;
-        float: left;
-    }
-
-    .stat {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: inline-block;
-    }
-
-    .stat .value {
-        font-size: 20px;
-        line-height: 24px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        font-weight: 500;
-    }
-
-    .stat .name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        margin: 5px 0;
-    }
-
-    .stat.lg .value {
-        font-size: 26px;
-        line-height: 28px;
-    }
-
-    .stat-col {
-        margin:0 0 10px 0;
-    }
-    .stat.lg .name {
+        height: 50px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font-size: 16px;
     }
 
-    .stat-col .progress {
-        height: 2px;
+    .stat-card-icon.icon-blue {
+        background: #eef2ff;
+        color: #4f6ef7;
     }
 
-    .stat-col .progress-bar {
-        line-height: 2px;
-        height: 2px;
+    .stat-card-icon.icon-purple {
+        background: #f3f0ff;
+        color: #8b5cf6;
     }
 
-    .item {
-        padding: 30px 0;
+    .stat-card-icon.icon-green {
+        background: #ecfdf5;
+        color: #22c55e;
     }
 
-
-    #statistics .panel {
-        min-height: 150px;
+    .stat-card-icon.icon-orange {
+        background: #fff7ed;
+        color: #f59e0b;
     }
 
-    #statistics .panel h5 {
-        font-size: 14px;
+    /* 数值和标签容器 */
+    .stat-card-text {
+        flex: 1;
+        text-align: right;
+    }
+
+    .stat-card-text .stat-card-value {
+        margin-bottom: 0;
+    }
+
+    .stat-card-text .stat-card-label {
+        margin-bottom: 0;
+    }
+
+    /* 数值 */
+    .stat-card-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.2;
+        letter-spacing: -1px;
+        margin-bottom: 2px;
+    }
+
+    .stat-card-label {
+        font-size: 13px;
+        color: #9ca3af;
+        font-weight: 500;
+        margin-bottom: 14px;
+    }
+
+    /* 底部描述 */
+    .stat-card-footer {
+        border-top: 1px solid #f5f5f7;
+        padding-top: 12px;
+        font-size: 13px;
+        color: #b0b5bf;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .stat-card-footer i {
+        font-size: 13px;
+        color: #c5c9d2;
+    }
+
+    /* ============================================
+       第二行：左侧图表 + 右侧活跃统计
+       ============================================ */
+    .chart-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+        border: 1px solid #f0f0f5;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .chart-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+    / / background: #4f6ef7;
+    }
+
+    /* 图表卡片头部 */
+    .chart-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+
+    .chart-title-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chart-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .chart-title i {
+        color: #4f6ef7;
+        font-size: 16px;
+    }
+
+    .chart-subtitle {
+        font-size: 12px;
+        color: #9ca3af;
+        margin-top: 4px;
+    }
+
+    /* 周/月/年 切换按钮 */
+    .chart-tabs {
+        display: flex;
+        gap: 0;
+        background: #f5f7fa;
+        border-radius: 8px;
+        padding: 3px;
+    }
+
+    .chart-tab {
+        padding: 6px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #9ca3af;
+        border-radius: 6px;
+        cursor: pointer;
+        border: none;
+        background: transparent;
+        transition: all 0.2s ease;
+    }
+
+    .chart-tab:hover {
+        color: #6b7280;
+    }
+
+    .chart-tab.active {
+        background: #4f6ef7;
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(79, 110, 247, 0.3);
+    }
+
+    /* 图表容器 */
+    .chart-body {
+        height: 300px;
+        width: 100%;
+    }
+
+    /* ============================================
+       右侧：用户活跃统计
+       ============================================ */
+    .activity-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+        border: 1px solid #f0f0f5;
+        height: calc(100%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .activity-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+    / / background: #22c55e;
+    }
+
+    .activity-header {
+        margin-bottom: 20px;
+    }
+
+    .activity-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .activity-title i {
+        color: #4f6ef7;
+        font-size: 16px;
+    }
+
+    .activity-subtitle {
+        font-size: 13px;
+        color: #9ca3af;
+        margin-top: 4px;
+    }
+
+    /* 2×3 网格 */
+    .activity-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+
+    .activity-item {
+        background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+        border: 1px solid #f0f2f5;
+        border-radius: 12px;
+        padding: 15px 16px;
+        text-align: left;
+        transition: all 0.25s ease;
+        position: relative;
+    }
+
+    .activity-item:hover {
+        border-color: #e0e4eb;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+        transform: translateY(-1px);
+    }
+
+    .activity-item-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 10px;
+        font-size: 15px;
+        position: absolute;
+        right: 10px;
+        top: 10px;
+    }
+
+    .activity-item-icon.ai-blue {
+        background: #eef2ff;
+        color: #4f6ef7;
+    }
+
+    .activity-item-icon.ai-indigo {
+        background: #e8eaff;
+        color: #6366f1;
+    }
+
+    .activity-item-icon.ai-teal {
+        background: #ecfdf5;
+        color: #14b8a6;
+    }
+
+    .activity-item-icon.ai-orange {
+        background: #fff7ed;
+        color: #f59e0b;
+    }
+
+    .activity-item-icon.ai-cyan {
+        background: #ecfeff;
+        color: #06b6d4;
+    }
+
+    .activity-item-icon.ai-pink {
+        background: #fdf2f8;
+        color: #ec4899;
+    }
+
+    .activity-item-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.2;
+        margin-bottom: 4px;
+    }
+
+    .activity-item-label {
+        font-size: 13px;
+        color: #9ca3af;
+        font-weight: 500;
+    }
+
+    /* ============================================
+       第三行：三个底部面板
+       ============================================ */
+    .info-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 20px;
+        border: 1px solid #f0f0f5;
+        transition: box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+    .info-card:hover {
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+        transform: translateY(-2px);
+    }
+
+    .info-card-header {
+        margin-bottom: 20px;
+    }
+
+    .info-card-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #111827;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .info-card-title i {
+        font-size: 15px;
+    }
+
+    .info-card-subtitle {
+        font-size: 13px;
+        color: #9ca3af;
+        margin-top: 3px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    /* 运行状态指示点 */
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .status-dot.green {
+        background: #22c55e;
+    }
+
+    .status-dot.red {
+        background: #ef4444;
+    }
+
+    .status-dot.gray {
+        background: #d1d5db;
+    }
+
+    /* 环境信息 */
+    .info-env-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .info-env-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 0;
+        border-bottom: 1px solid #f7f8fa;
+    }
+
+    .info-env-item:last-child {
+        border-bottom: none;
+    }
+
+    .info-env-item-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .info-env-item-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .info-env-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #374151;
+    }
+
+    .info-env-version {
+        font-size: 12px;
+        color: #9ca3af;
+        background: #f5f7fa;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-family: 'SF Mono', 'Menlo', monospace;
+    }
+
+    /* 数据库 / 附件统计行 */
+    .info-stat-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 0;
+        border-bottom: 1px solid #f7f8fa;
+    }
+
+    .info-stat-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+    }
+
+    .info-stat-icon.isi-yellow {
+        background: #fef9c3;
+        color: #f59e0b;
+    }
+
+    .info-stat-icon.isi-orange {
+        background: #ffedd5;
+        color: #f97316;
+    }
+
+    .info-stat-icon.isi-purple {
+        background: #f3e8ff;
+        color: #a855f7;
+    }
+
+    .info-stat-icon.isi-blue {
+        background: #dbeafe;
+        color: #3b82f6;
+    }
+
+    .info-stat-icon.isi-green {
+        background: #dcfce7;
+        color: #22c55e;
+    }
+
+    .info-stat-icon.isi-pink {
+        background: #fce7f3;
+        color: #ec4899;
+    }
+
+    .info-stat-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .info-stat-label {
+        font-size: 12px;
+        color: #9ca3af;
+        font-weight: 500;
+    }
+
+    .info-stat-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #111827;
+        line-height: 1.3;
+    }
+
+    /* ============================================
+       入场动画
+       ============================================ */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .stat-card,
+    .chart-card,
+    .activity-card,
+    .info-card {
+        animation: fadeInUp 0.45s ease-out both;
+    }
+
+    .row:nth-child(1) .col-sm-3:nth-child(1) .stat-card {
+        animation-delay: 0.04s;
+    }
+
+    .row:nth-child(1) .col-sm-3:nth-child(2) .stat-card {
+        animation-delay: 0.08s;
+    }
+
+    .row:nth-child(1) .col-sm-3:nth-child(3) .stat-card {
+        animation-delay: 0.12s;
+    }
+
+    .row:nth-child(1) .col-sm-3:nth-child(4) .stat-card {
+        animation-delay: 0.16s;
+    }
+
+    .chart-card {
+        animation-delay: 0.2s;
+    }
+
+    .activity-card {
+        animation-delay: 0.24s;
+    }
+
+    /* ============================================
+       响应式
+       ============================================ */
+    @media (max-width: 991px) {
+        .dashboard-wrapper {
+            padding: 16px;
+        }
+
+        .activity-card {
+            margin-top: 0;
+        }
+
+        .chart-body {
+            height: 240px;
+        }
+    }
+
+    @media (max-width: 767px) {
+        .dashboard-wrapper {
+            padding: 0px;
+        }
+
+        .stat-card {
+            padding: 16px 16px 14px;
+        }
+
+        .stat-card-icon {
+            width: 40px;
+            height: 40px;
+        }
+
+        .stat-card-value {
+            font-size: 24px;
+        }
+
+        .chart-header {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .activity-grid {
+            gap: 8px;
+        }
+
+        .activity-item {
+            padding: 14px 10px;
+        }
+
+        .activity-item-value {
+            font-size: 20px;
+        }
+
+        .info-stat-value {
+            font-size: 17px;
+        }
     }
 </style>
-<div class="panel panel-default panel-intro">
-    <div class="panel-heading">
-        {:build_heading(null, false)}
-        <ul class="nav nav-tabs">
-            <li class="active"><a href="#one" data-toggle="tab">{:__('Dashboard')}</a></li>
-            <li><a href="#two" data-toggle="tab">{:__('Custom')}</a></li>
-        </ul>
-    </div>
-    <div class="panel-body">
-        <div id="myTabContent" class="tab-content">
-            <div class="tab-pane fade active in" id="one">
+<div class="dashboard-wrapper">
+    <div class="tab-pane fade active in" id="one">
 
-                <div class="row">
-                    <div class="col-sm-3 col-xs-6">
-                        <div class="sm-st clearfix">
-                            <span class="sm-st-icon st-red"><i class="fa fa-users"></i></span>
-                            <div class="sm-st-info">
-                                <span>{$totaluser|htmlentities}</span>
-                                {:__('Total user')}
-                            </div>
+        <!-- ================================================
+             第一行：四个顶部统计卡片
+             ================================================ -->
+        <div class="row">
+            <!-- 总用户数 -->
+            <div class="col-sm-3 col-xs-6">
+                <div class="stat-card accent-blue">
+                    <div class="stat-card-header">
+                        <div class="stat-card-icon icon-blue">
+                            <i class="fa fa-users"></i>
+                        </div>
+                        <div class="stat-card-text">
+                            <div class="stat-card-value">{$totaluser|htmlentities}</div>
+                            <div class="stat-card-label">{:__('Total user')}</div>
                         </div>
                     </div>
-                    <div class="col-sm-3 col-xs-6">
-                        <div class="sm-st clearfix">
-                            <span class="sm-st-icon st-violet"><i class="fa fa-magic"></i></span>
-                            <div class="sm-st-info">
-                                <span>{$totaladdon|htmlentities}</span>
-                                {:__('Total addon')}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-3 col-xs-6">
-                        <div class="sm-st clearfix">
-                            <span class="sm-st-icon st-blue"><i class="fa fa-leaf"></i></span>
-                            <div class="sm-st-info">
-                                <span>{$attachmentnums|htmlentities}</span>
-                                {:__('Total attachment')}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-sm-3 col-xs-6">
-                        <div class="sm-st clearfix">
-                            <span class="sm-st-icon st-green"><i class="fa fa-user"></i></span>
-                            <div class="sm-st-info">
-                                <span>{$totaladmin|htmlentities}</span>
-                                {:__('Total admin')}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row">
-                    <div class="col-lg-8">
-                        <div id="echart" class="btn-refresh" style="height:300px;width:100%;"></div>
-                    </div>
-                    <div class="col-lg-4">
-                        <div class="card sameheight-item stats">
-                            <div class="card-block">
-                                <div class="row row-sm stats-container">
-                                    <div class="col-xs-6 stat-col">
-                                        <div class="stat-icon"><i class="fa fa-rocket"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$todayusersignup|htmlentities}</div>
-                                            <div class="name"> {:__('Today user signup')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-xs-6 stat-col">
-                                        <div class="stat-icon"><i class="fa fa-vcard"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$todayuserlogin|htmlentities}</div>
-                                            <div class="name"> {:__('Today user login')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-xs-6  stat-col">
-                                        <div class="stat-icon"><i class="fa fa-calendar"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$threednu|htmlentities}</div>
-                                            <div class="name"> {:__('Three dnu')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-xs-6 stat-col">
-                                        <div class="stat-icon"><i class="fa fa-calendar-plus-o"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$sevendnu|htmlentities}</div>
-                                            <div class="name"> {:__('Seven dnu')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-xs-6  stat-col">
-                                        <div class="stat-icon"><i class="fa fa-user-circle"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$sevendau|htmlentities}</div>
-                                            <div class="name"> {:__('Seven dau')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                    <div class="col-xs-6  stat-col">
-                                        <div class="stat-icon"><i class="fa fa-user-circle-o"></i></div>
-                                        <div class="stat">
-                                            <div class="value"> {$thirtydau|htmlentities}</div>
-                                            <div class="name"> {:__('Thirty dau')}</div>
-                                        </div>
-                                        <div class="progress">
-                                            <div class="progress-bar progress-bar-success" style="width: 20%"></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="row" style="margin-top:15px;" id="statistics">
-
-                    <div class="col-lg-12">
-                    </div>
-                    <div class="col-xs-6 col-md-3">
-                        <div class="panel bg-blue-gradient no-border">
-                            <div class="panel-body">
-                                <div class="panel-title">
-                                    <span class="label label-primary pull-right">{:__('Real time')}</span>
-                                    <h5>{:__('Working addon count')}</h5>
-                                </div>
-                                <div class="panel-content">
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <h1 class="no-margins">{$totalworkingaddon|htmlentities}</h1>
-                                            <div class="font-bold"><i class="fa fa-magic"></i>
-                                                <small>{:__('Working addon count tips')}</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-xs-6 col-md-3">
-                        <div class="panel bg-teal-gradient no-border">
-                            <div class="panel-body">
-                                <div class="ibox-title">
-                                    <span class="label label-primary pull-right">{:__('Real time')}</span>
-                                    <h5>{:__('Database count')}</h5>
-                                </div>
-                                <div class="ibox-content">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$dbtablenums|htmlentities}</h1>
-                                            <div class="font-bold"><i class="fa fa-database"></i>
-                                                <small>{:__('Database table nums')}</small>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$dbsize|format_bytes=###,'',0}</h1>
-                                            <div class="font-bold"><i class="fa fa-filter"></i>
-                                                <small>{:__('Database size')}</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="col-xs-6 col-md-3">
-                        <div class="panel bg-purple-gradient no-border">
-                            <div class="panel-body">
-                                <div class="ibox-title">
-                                    <span class="label label-primary pull-right">{:__('Real time')}</span>
-                                    <h5>{:__('Attachment count')}</h5>
-                                </div>
-                                <div class="ibox-content">
-
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$attachmentnums|htmlentities}</h1>
-                                            <div class="font-bold"><i class="fa fa-files-o"></i>
-                                                <small>{:__('Attachment nums')}</small>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$attachmentsize|format_bytes=###,'',0}</h1>
-                                            <div class="font-bold"><i class="fa fa-filter"></i>
-                                                <small>{:__('Attachment size')}</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-xs-6 col-md-3">
-                        <div class="panel bg-green-gradient no-border">
-                            <div class="panel-body">
-                                <div class="ibox-title">
-                                    <span class="label label-primary pull-right">{:__('Real time')}</span>
-                                    <h5>{:__('Picture count')}</h5>
-                                </div>
-                                <div class="ibox-content">
-
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$picturenums|htmlentities}</h1>
-                                            <div class="font-bold"><i class="fa fa-picture-o"></i>
-                                                <small>{:__('Picture nums')}</small>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <h1 class="no-margins">{$picturesize|format_bytes=###,'',0}</h1>
-                                            <div class="font-bold"><i class="fa fa-filter"></i>
-                                                <small>{:__('Picture size')}</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="stat-card-footer">
+                        <i class="fa fa-info-circle"></i>
+                        <span>{:__('Total user tips')}</span>
                     </div>
                 </div>
             </div>
-            <div class="tab-pane fade" id="two">
-                <div class="row">
-                    <div class="col-xs-12">
-                        {:__('Custom zone')}
+
+            <!-- 总插件数 -->
+            <div class="col-sm-3 col-xs-6">
+                <div class="stat-card accent-purple">
+                    <div class="stat-card-header">
+                        <div class="stat-card-icon icon-purple">
+                            <i class="fa fa-magic"></i>
+                        </div>
+                        <div class="stat-card-text">
+                            <div class="stat-card-value">{$totaladdon|htmlentities}</div>
+                            <div class="stat-card-label">{:__('Total addon')}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <i class="fa fa-info-circle"></i>
+                        <span>{:__('Addon count tips')}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 总附件数 -->
+            <div class="col-sm-3 col-xs-6">
+                <div class="stat-card accent-green">
+                    <div class="stat-card-header">
+                        <div class="stat-card-icon icon-green">
+                            <i class="fa fa-leaf"></i>
+                        </div>
+                        <div class="stat-card-text">
+                            <div class="stat-card-value">{$attachmentnums|htmlentities}</div>
+                            <div class="stat-card-label">{:__('Total attachment')}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <i class="fa fa-info-circle"></i>
+                        <span>{:__('Attachment count tips')}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 总管理员 -->
+            <div class="col-sm-3 col-xs-6">
+                <div class="stat-card accent-orange">
+                    <div class="stat-card-header">
+                        <div class="stat-card-icon icon-orange">
+                            <i class="fa fa-user"></i>
+                        </div>
+                        <div class="stat-card-text">
+                            <div class="stat-card-value">{$totaladmin|htmlentities}</div>
+                            <div class="stat-card-label">{:__('Total admin')}</div>
+                        </div>
+                    </div>
+                    <div class="stat-card-footer">
+                        <i class="fa fa-info-circle"></i>
+                        <span>{:__('Admin count tips')}</span>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- ================================================
+             第二行：左侧图表 + 右侧用户活跃统计
+             ================================================ -->
+        <div class="row">
+            <!-- 图表 -->
+            <div class="col-lg-8 col-md-7">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <div class="chart-title-group">
+                            <div class="chart-title">
+                                <i class="fa fa-line-chart"></i>
+                                {:__('User registration trend')}
+                            </div>
+                            <div class="chart-subtitle">{:__('Annual user registration data comparison')}</div>
+                        </div>
+                        <div class="chart-tabs">
+
+                        </div>
+                    </div>
+                    <div id="echart" class="chart-body btn-refresh"></div>
+                </div>
+            </div>
+
+            <!-- 用户活跃统计 -->
+            <div class="col-lg-4 col-md-5">
+                <div class="activity-card">
+                    <div class="activity-header">
+                        <div class="activity-title">
+                            <i class="fa fa-bar-chart"></i>
+                            {:__('User activity statistics')}
+                        </div>
+                        <div class="activity-subtitle">{:__('Real-time user activity data')}</div>
+                    </div>
+                    <div class="activity-grid">
+                        <!-- 今日注册 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-blue">
+                                <i class="fa fa-rocket"></i>
+                            </div>
+                            <div class="activity-item-value">{$todayusersignup|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Today user signup')}</div>
+                        </div>
+
+                        <!-- 今日登录 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-indigo">
+                                <i class="fa fa-vcard"></i>
+                            </div>
+                            <div class="activity-item-value">{$todayuserlogin|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Today user login')}</div>
+                        </div>
+
+                        <!-- 三日新增 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-teal">
+                                <i class="fa fa-calendar"></i>
+                            </div>
+                            <div class="activity-item-value">{$threednu|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Three dnu')}</div>
+                        </div>
+
+                        <!-- 七日新增 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-orange">
+                                <i class="fa fa-calendar-plus-o"></i>
+                            </div>
+                            <div class="activity-item-value">{$sevendnu|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Seven dnu')}</div>
+                        </div>
+
+                        <!-- 七日活跃 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-cyan">
+                                <i class="fa fa-user-circle"></i>
+                            </div>
+                            <div class="activity-item-value">{$sevendau|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Seven dau')}</div>
+                        </div>
+
+                        <!-- 月活跃 -->
+                        <div class="activity-item">
+                            <div class="activity-item-icon ai-pink">
+                                <i class="fa fa-user-circle-o"></i>
+                            </div>
+                            <div class="activity-item-value">{$thirtydau|htmlentities}</div>
+                            <div class="activity-item-label">{:__('Thirty dau')}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================
+             第三行：运行环境信息 / 数据库统计 / 附件存储统计
+             ================================================ -->
+        <div class="row" id="statistics">
+            <!-- 运行环境信息 -->
+            <div class="col-md-4 col-xs-12">
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-title">
+                            <i class="fa fa-server" style="color:#8b5cf6;"></i>
+                            {:__('运行环境')}
+                        </div>
+                        <div class="info-card-subtitle">
+                            {:__('Server environment info')}
+                        </div>
+                    </div>
+
+                    <ul class="info-env-list">
+                        <li class="info-env-item">
+                            <div class="info-env-item-left">
+                                <span class="status-dot green"></span>
+                                <span class="info-env-name">PHP</span>
+                            </div>
+                            <div class="info-env-item-right">
+                                <span class="info-env-version">{$phpversion|htmlentities}</span>
+                            </div>
+                        </li>
+                        <li class="info-env-item">
+                            <div class="info-env-item-left">
+                                <span class="status-dot green"></span>
+                                <span class="info-env-name">MySQL</span>
+                            </div>
+                            <div class="info-env-item-right">
+                                <span class="info-env-version">{$mysqlversion|htmlentities}</span>
+                            </div>
+                        </li>
+                        <li class="info-env-item">
+                            <div class="info-env-item-left">
+                                <span class="status-dot green"></span>
+                                <span class="info-env-name">{:__('Server')}</span>
+                            </div>
+                            <div class="info-env-item-right">
+                                <span class="info-env-version">{$serverinfo|htmlentities}</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 数据库统计 -->
+            <div class="col-md-4 col-xs-12">
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-title">
+                            <i class="fa fa-database" style="color:#f59e0b;"></i>
+                            {:__('Database count')}
+                        </div>
+                        <div class="info-card-subtitle">
+                            {:__('MySQL Database usage')}
+                        </div>
+                    </div>
+
+                    <div class="info-stat-row">
+                        <div class="info-stat-icon isi-yellow">
+                            <i class="fa fa-th-large"></i>
+                        </div>
+                        <div class="info-stat-text">
+                            <div class="info-stat-label">{:__('Database table nums')}</div>
+                            <div class="info-stat-value">{$dbtablenums|htmlentities}</div>
+                        </div>
+                    </div>
+
+                    <div class="info-stat-row">
+                        <div class="info-stat-icon isi-orange">
+                            <i class="fa fa-hdd-o"></i>
+                        </div>
+                        <div class="info-stat-text">
+                            <div class="info-stat-label">{:__('Database size')}</div>
+                            <div class="info-stat-value">{$dbsize|format_bytes=###,'',0}</div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 附件存储统计 -->
+            <div class="col-md-4 col-xs-12">
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <div class="info-card-title">
+                            <i class="fa fa-folder-open" style="color:#3b82f6;"></i>
+                            {:__('Attachment count')}
+                        </div>
+                        <div class="info-card-subtitle">
+                            {:__('File storage usage')}
+                        </div>
+                    </div>
+
+                    <div class="info-stat-row">
+                        <div class="info-stat-icon isi-purple">
+                            <i class="fa fa-files-o"></i>
+                        </div>
+                        <div class="info-stat-text">
+                            <div class="info-stat-label">{:__('Attachment nums')}</div>
+                            <div class="info-stat-value">{$attachmentnums|htmlentities}</div>
+                        </div>
+                    </div>
+
+                    <div class="info-stat-row">
+                        <div class="info-stat-icon isi-blue">
+                            <i class="fa fa-pie-chart"></i>
+                        </div>
+                        <div class="info-stat-text">
+                            <div class="info-stat-label">{:__('Attachment size')}</div>
+                            <div class="info-stat-value">{$attachmentsize|format_bytes=###,'',0}</div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
+

@@ -9,9 +9,9 @@ if (!function_exists('__')) {
 
     /**
      * 获取语言变量值
-     * @param string $name 语言变量名
-     * @param string | array  $vars 动态变量值
-     * @param string $lang 语言
+     * @param string         $name 语言变量名
+     * @param string | array $vars 动态变量值
+     * @param string         $lang 语言
      * @return mixed
      */
     function __($name, $vars = [], $lang = '')
@@ -283,7 +283,11 @@ if (!function_exists('var_export_short')) {
      */
     function var_export_short($data, $return = true)
     {
-        return var_export($data, $return);
+        if (class_exists('Symfony\Component\VarExporter\VarExporter')) {
+            return \Symfony\Component\VarExporter\VarExporter::export($data);
+        } else {
+            return var_export($data, $return);
+        }
     }
 }
 
@@ -362,6 +366,21 @@ if (!function_exists('hsv2rgb')) {
     }
 }
 
+if (!function_exists('hex2rgb')) {
+    function hex2rgb($hex)
+    {
+        $hex = ltrim($hex, '#');
+
+        if (strlen($hex) === 3) {
+            $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+        }
+
+        list($r, $g, $b) = sscanf($hex, "%02x%02x%02x");
+
+        return [$r, $g, $b];
+    }
+}
+
 if (!function_exists('check_nav_active')) {
     /**
      * 检测会员中心导航是否高亮
@@ -415,7 +434,8 @@ if (!function_exists('xss_clean')) {
      */
     function xss_clean($content, $is_image = false)
     {
-        return \app\common\library\Security::instance()->xss_clean($content, $is_image);
+        return \app\common\library\XssFilter::clean($content);
+        //return \app\common\library\Security::instance()->xss_clean($content, $is_image);
     }
 }
 
@@ -511,5 +531,152 @@ if (!function_exists('build_suffix_image')) {
         </svg>
 EOT;
         return $icon;
+    }
+}
+
+if (!function_exists('json_safe_encode')) {
+    /**
+     * 安全输出JSON数据
+     * @param mixed $data
+     * @return string
+     */
+    function json_safe_encode($data): string
+    {
+        if (is_string($data)) {
+            $data = json_decode($data, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                return '{}'; // 解析失败返回空对象
+            }
+        }
+
+        return json_encode($data, JSON_HEX_TAG | JSON_HEX_QUOT | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE);
+    }
+}
+
+if (!function_exists('file_url_clean')) {
+    /**
+     * 文件 URL 清洗与强安全过滤
+     * 校验规则: 无特殊字符 + 白名单前缀匹配 + mimetype 后缀匹配
+     *
+     * @param string $url 传入的文件 URL 或路径
+     * @return string 合法返回原路径，非法返回空字符串
+     */
+    function file_url_clean($url)
+    {
+        // 1. 基础拦截：空值或非字符串
+        if (empty($url) || !is_string($url)) {
+            return '';
+        }
+
+        // 2. 特殊字符与危险路径拦截
+        // 拦截: 空格, 引号, 控制字符(0x00-0x1F), URL参数符(?&#), 以及反斜杠(\)
+        $tempUrl = $url;
+        // 只要解码后的结果和解码前不一样，就说明还有编码残留，继续解！
+        while (($decoded = urldecode($tempUrl)) !== $tempUrl) {
+            $tempUrl = $decoded;
+        }
+        if (strpos($tempUrl, '..') !== false || preg_match('/[\s\'"\x00-\x1F\x7F?&#\\\\]/', $tempUrl)) {
+            return '';
+        }
+
+        // 3. 静态变量缓存配置 (提升多次循环调用时的性能)
+        static $validPrefixes = null;
+        static $localPrefix = null;     // 本地存储目录前缀
+        static $validExts = null;       // 允许的后缀数组
+        static $serverHosts = null;     // 从 $_SERVER 提取的合法 host 列表 (支持泛域名)
+
+        if ($validPrefixes === null) {
+            $validPrefixes = [];
+
+            // --- A. 解析并缓存前缀 (动态配置 + 原始文件 + HTTP_HOST) ---
+            $dynamicCdn = (string)config('upload.cdnurl');
+            if ($dynamicCdn !== '') {
+                $validPrefixes[] = rtrim($dynamicCdn, '/') . '/';
+            }
+
+            $uploadFile = defined('CONF_PATH') ? CONF_PATH . 'extra' . DIRECTORY_SEPARATOR . 'upload.php' : '';
+            if ($uploadFile && is_file($uploadFile)) {
+                $extraConfig = include $uploadFile;
+                if (isset($extraConfig['cdnurl']) && is_string($extraConfig['cdnurl']) && $extraConfig['cdnurl'] !== '') {
+                    $rawCdnurl = rtrim($extraConfig['cdnurl'], '/') . '/';
+                    if (!in_array($rawCdnurl, $validPrefixes)) {
+                        $validPrefixes[] = $rawCdnurl;
+                    }
+                }
+            }
+
+            $httpHost = strtolower(request()->host());
+            $serverName = strtolower(request()->server('SERVER_NAME'));
+
+            // 去掉端口
+            $httpHost = preg_replace('/:\d+$/', '', $httpHost);
+            $serverName = preg_replace('/:\d+$/', '', $serverName);
+            if ($httpHost === $serverName) {
+                $validPrefixes[] = request()->domain();
+            }
+
+            $saveKey = (string)config('upload.savekey');
+            $bracePos = strpos($saveKey, '{');
+            $localPrefix = ($bracePos !== false && $bracePos > 0) ? substr($saveKey, 0, $bracePos) : '/uploads/';
+
+            // --- B. 解析并缓存 Mimetype (后缀白名单) ---
+            $mimetypeConfig = (string)config('upload.mimetype');
+
+            $validExts = [];
+            $types = explode(',', $mimetypeConfig);
+            foreach ($types as $type) {
+                $type = trim(strtolower($type));
+                // 兼容 "image/jpeg" 或 "jpg" 的写法，提取纯后缀
+                if (strpos($type, '/') !== false) {
+                    $parts = explode('/', $type);
+                    $ext = end($parts);
+                    if ($ext !== '*') $validExts[] = ltrim($ext, '.');
+                } else {
+                    $validExts[] = ltrim($type, '.');
+                }
+            }
+            $validExts = array_unique(array_filter($validExts));
+
+            // 确保后缀白名单不为空，防止配置缺失导致安全校验被绕过
+            if (empty($validExts)) {
+                return '';
+            }
+        }
+
+        // 4. 执行前缀白名单匹配
+        // 规则1: validPrefixes + localPrefix 拼接为完整前缀匹配 (如 https://example.com/uploads/)
+        // 规则2: localPrefix 直接匹配 (如 /uploads/)
+        $isPrefixSafe = false;
+        foreach ($validPrefixes as $prefix) {
+            $fullPrefix = $prefix . ltrim($localPrefix, '/');
+            if (strncmp($url, $fullPrefix, strlen($fullPrefix)) === 0) {
+                $isPrefixSafe = true;
+                break;
+            }
+        }
+        if (!$isPrefixSafe && strncmp($url, $localPrefix, strlen($localPrefix)) === 0) {
+            $isPrefixSafe = true;
+        }
+
+        if (!$isPrefixSafe) {
+            return '';
+        }
+
+        // 5. 执行后缀匹配 (必须以指定的 mimetype 结尾)
+        // 取出 URL 中的文件后缀 (如 'jpg', 'png')，使用 strtolower 兼容大写后缀如 .JPG
+        $urlExt = strtolower(pathinfo($url, PATHINFO_EXTENSION));
+
+        if (empty($urlExt) || !in_array($urlExt, $validExts, true)) {
+            return '';
+        }
+
+        // 6. 严格后缀黑名单
+        $blacklist = ['php', 'php3', 'php4', 'php5', 'php7', 'phtml', 'phar', 'inc', 'jsp', 'asp', 'sh', 'cgi'];
+        if (in_array($urlExt, $blacklist, true)) {
+            return '';
+        }
+
+        // 通过所有安全校验
+        return $url;
     }
 }

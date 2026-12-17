@@ -87,7 +87,7 @@ class Addon extends Backend
                         set_addon_fullconfig($name, $config);
                         Service::refresh();
                     }
-                } catch (Exception $e) {
+                } catch (\Throwable $e) {
                     $this->error(__($e->getMessage()));
                 }
                 $this->success();
@@ -331,6 +331,7 @@ class Addon extends Backend
         $onlineaddons = $this->getAddonList();
         $filter = (array)json_decode($filter, true);
         $addons = get_addon_list();
+        array_multisort(array_column($addons, 'state'), SORT_DESC, $addons);
         $list = [];
         foreach ($addons as $k => $v) {
             if ($search && stripos($v['name'], $search) === false && stripos($v['title'], $search) === false && stripos($v['intro'], $search) === false) {

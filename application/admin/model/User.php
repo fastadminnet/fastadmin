@@ -103,12 +103,17 @@ class User extends Model
 
     protected function setBirthdayAttr($value)
     {
-        return $value ? $value : null;
+        return $value ?: null;
     }
 
     public function getGroupAttr($value, $data)
     {
         return UserGroup::get($data['group_id']);
+    }
+
+    public function userGroup()
+    {
+        return $this->belongsTo('UserGroup', 'group_id', 'id', [], 'LEFT')->setEagerlyType(0);
     }
 
 }

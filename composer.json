@@ -15,8 +15,8 @@
         }
     ],
     "require": {
-        "php": ">=7.4.0",
-        "topthink/framework": "dev-master",
+        "php": ">=8.2.0",
+        "topthink/framework": "dev-develop as 5.0.29",
         "topthink/think-captcha": "^1.0.9",
         "topthink/think-installer": "^1.0.14",
         "topthink/think-queue": "1.1.6",
@@ -24,12 +24,23 @@
         "fastadminnet/fastadmin-addons": "~1.4.3",
         "fastadminnet/fastadmin-mailer": "^2.1.1",
         "overtrue/pinyin": "^3.0",
-        "phpoffice/phpspreadsheet": "^1.29.11",
         "overtrue/wechat": "^5.36.3",
+        "phpoffice/phpspreadsheet": "^2.1.10",
+        "psr/simple-cache": "^2.0",
+        "symfony/deprecation-contracts": "^2.5",
+        "symfony/event-dispatcher-contracts": "^2.5",
+        "symfony/service-contracts": "^2.5",
+        "symfony/cache": "^5.4",
+        "symfony/event-dispatcher": "^5.4",
+        "symfony/finder": "^5.4",
+        "symfony/http-foundation": "^5.4",
+        "symfony/var-exporter": "^5.4",
+        "symfony/html-sanitizer": "^6.4",
         "ext-json": "*",
         "ext-curl": "*",
         "ext-pdo": "*",
-        "ext-bcmath": "*"
+        "ext-bcmath": "*",
+        "guzzlehttp/guzzle": "^7.10"
     },
     "scripts": {
         "post-autoload-dump": [
@@ -42,9 +53,6 @@
         "allow-plugins": {
             "topthink/think-installer": true,
             "easywechat-composer/easywechat-composer": true
-        },
-        "platform": {
-            "php": "7.4.0"
         }
     },
     "autoload": {

@@ -3,13 +3,16 @@
 namespace app\common\controller;
 
 use app\admin\library\Auth;
+use app\common\library\QueryParamBuilder;
 use app\common\library\SelectPage;
 use think\Config;
 use think\Controller;
+use think\exception\HttpResponseException;
 use think\Hook;
 use think\Lang;
 use think\Loader;
 use think\Model;
+use think\Response;
 use think\Session;
 use think\Validate;
 
@@ -103,6 +106,11 @@ class Backend extends Controller
     protected $excludeFields = "";
 
     /**
+     * 排序字段
+     */
+    protected $dragsortFields = 'weigh';
+
+    /**
      * 导入文件首行类型
      * 支持comment/name
      * 表示注释或字段名
@@ -143,18 +151,21 @@ class Backend extends Controller
             //检测是否登录
             if (!$this->auth->isLogin()) {
                 Hook::listen('admin_nologin', $this);
-                $url = Session::get('referer');
-                $url = $url ? $url : $this->request->url();
+                $url = $this->request->url();
                 if (in_array($this->request->pathinfo(), ['/', 'index/index'])) {
                     $this->redirect('index/login', [], 302, ['referer' => $url]);
-                    exit;
                 }
                 $this->error(__('Please login first'), url('index/login', ['url' => $url]));
             }
             // 判断是否需要验证权限
             if (!$this->auth->match($this->noNeedRight)) {
                 // 判断控制器和方法是否有对应权限
-                if (!$this->auth->check($path)) {
+                $subpath = str_replace('.', '/', $this->request->path());
+                // 判断当前路径和子路径是否都无权限
+                $hasPathPermission = $this->auth->check($path);
+                $hasSubpathPermission = ($path === $subpath) ? $hasPathPermission : $this->auth->check($subpath);
+
+                if (!$hasPathPermission && !$hasSubpathPermission) {
                     Hook::listen('admin_nopermission', $this);
                     $this->error(__('You have no permission'), '');
                 }
@@ -172,8 +183,12 @@ class Backend extends Controller
                 }
                 $url = url($url, '', false);
             }
-            $this->redirect('index/index', [], 302, ['referer' => $url]);
-            exit;
+
+            Session::set('referer', $url);
+            $this->request->get(['ref' => '']);
+
+            $this->request->module('admin')->controller('Index')->action('index');
+            throw new HttpResponseException(response(action('admin/index/index')));
         }
 
         // 设置面包屑导航数据
@@ -261,180 +276,18 @@ class Backend extends Controller
      */
     protected function buildparams($searchfields = null, $relationSearch = null)
     {
-        $searchfields = is_null($searchfields) ? $this->searchFields : $searchfields;
-        $relationSearch = is_null($relationSearch) ? $this->relationSearch : $relationSearch;
-        $search = $this->request->get("search", '');
-        $filter = $this->request->get("filter", '');
-        $op = $this->request->get("op", '', 'trim');
-        $sort = $this->request->get("sort", !empty($this->model) && $this->model->getPk() ? $this->model->getPk() : 'id');
-        $order = $this->request->get("order", "DESC");
-        $offset = max(0, $this->request->get("offset/d", 0));
-        $limit = max(0, $this->request->get("limit/d", 0));
-        $limit = $limit ?: 999999;
-        //新增自动计算页码
-        $page = $limit ? intval($offset / $limit) + 1 : 1;
-        if ($this->request->has("page")) {
-            $page = max(0, $this->request->get("page/d", 1));
-        }
-        $this->request->get([config('paginate.var_page') => $page]);
-        $filter = (array)json_decode($filter, true);
-        $op = (array)json_decode($op, true);
-        $filter = $filter ? $filter : [];
-        $where = [];
-        $alias = [];
-        $bind = [];
-        $name = '';
-        $aliasName = '';
-        if (!empty($this->model) && $relationSearch) {
-            $name = $this->model->getTable();
-            $alias[$name] = Loader::parseName(basename(str_replace('\\', '/', get_class($this->model))));
-            $aliasName = $alias[$name] . '.';
-        }
-        $sortArr = explode(',', $sort);
-        foreach ($sortArr as $index => & $item) {
-            $item = stripos($item, ".") === false ? $aliasName . trim($item) : $item;
-        }
-        unset($item);
-        $sort = implode(',', $sortArr);
-        $adminIds = $this->getDataLimitAdminIds();
-        if (is_array($adminIds)) {
-            $where[] = [$aliasName . $this->dataLimitField, 'in', $adminIds];
-        }
-        if ($search) {
-            $searcharr = is_array($searchfields) ? $searchfields : explode(',', $searchfields);
-            foreach ($searcharr as $k => &$v) {
-                $v = stripos($v, ".") === false ? $aliasName . $v : $v;
-            }
-            unset($v);
-            $where[] = [implode("|", $searcharr), "LIKE", "%{$search}%"];
-        }
-        $index = 0;
-        foreach ($filter as $k => $v) {
-            if (!preg_match('/^[a-zA-Z0-9_\-\.]+$/', $k)) {
-                continue;
-            }
-            $sym = $op[$k] ?? '=';
-            if (stripos($k, ".") === false) {
-                $k = $aliasName . $k;
-            }
-            $v = !is_array($v) ? trim($v) : $v;
-            $sym = strtoupper($op[$k] ?? $sym);
-            //null和空字符串特殊处理
-            if (!is_array($v)) {
-                if (in_array(strtoupper($v), ['NULL', 'NOT NULL'])) {
-                    $sym = strtoupper($v);
-                }
-                if (in_array($v, ['""', "''"])) {
-                    $v = '';
-                    $sym = '=';
-                }
-            }
+        $builder = new QueryParamBuilder($this->model, $this->request);
 
-            switch ($sym) {
-                case '=':
-                case '<>':
-                    $where[] = [$k, $sym, (string)$v];
-                    break;
-                case 'LIKE':
-                case 'NOT LIKE':
-                case 'LIKE %...%':
-                case 'NOT LIKE %...%':
-                    $where[] = [$k, trim(str_replace('%...%', '', $sym)), "%{$v}%"];
-                    break;
-                case '>':
-                case '>=':
-                case '<':
-                case '<=':
-                    $where[] = [$k, $sym, intval($v)];
-                    break;
-                case 'FINDIN':
-                case 'FINDINSET':
-                case 'FIND_IN_SET':
-                    $v = is_array($v) ? $v : explode(',', str_replace(' ', ',', $v));
-                    $findArr = array_values($v);
-                    foreach ($findArr as $idx => $item) {
-                        $bindName = "item_" . $index . "_" . $idx;
-                        $bind[$bindName] = $item;
-                        $where[] = "FIND_IN_SET(:{$bindName}, `" . str_replace('.', '`.`', $k) . "`)";
-                    }
-                    break;
-                case 'IN':
-                case 'IN(...)':
-                case 'NOT IN':
-                case 'NOT IN(...)':
-                    $where[] = [$k, str_replace('(...)', '', $sym), is_array($v) ? $v : explode(',', $v)];
-                    break;
-                case 'BETWEEN':
-                case 'NOT BETWEEN':
-                    $arr = array_slice(explode(',', $v), 0, 2);
-                    if (stripos($v, ',') === false || !array_filter($arr, function ($v) {
-                        return $v != '' && $v !== false && $v !== null;
-                    })) {
-                        continue 2;
-                    }
-                    //当出现一边为空时改变操作符
-                    if ($arr[0] === '') {
-                        $sym = $sym == 'BETWEEN' ? '<=' : '>';
-                        $arr = $arr[1];
-                    } elseif ($arr[1] === '') {
-                        $sym = $sym == 'BETWEEN' ? '>=' : '<';
-                        $arr = $arr[0];
-                    }
-                    $where[] = [$k, $sym, $arr];
-                    break;
-                case 'RANGE':
-                case 'NOT RANGE':
-                    $v = str_replace(' - ', ',', $v);
-                    $arr = array_slice(explode(',', $v), 0, 2);
-                    if (stripos($v, ',') === false || !array_filter($arr)) {
-                        continue 2;
-                    }
-                    //当出现一边为空时改变操作符
-                    if ($arr[0] === '') {
-                        $sym = $sym == 'RANGE' ? '<=' : '>';
-                        $arr = $arr[1];
-                    } elseif ($arr[1] === '') {
-                        $sym = $sym == 'RANGE' ? '>=' : '<';
-                        $arr = $arr[0];
-                    }
-                    $tableArr = explode('.', $k);
-                    if (count($tableArr) > 1 && $tableArr[0] != $name && !in_array($tableArr[0], $alias)
-                        && !empty($this->model) && $this->relationSearch) {
-                        //修复关联模型下时间无法搜索的BUG
-                        $relation = Loader::parseName($tableArr[0], 1, false);
-                        $alias[$this->model->$relation()->getTable()] = $tableArr[0];
-                    }
-                    $where[] = [$k, str_replace('RANGE', 'BETWEEN', $sym) . ' TIME', $arr];
-                    break;
-                case 'NULL':
-                case 'IS NULL':
-                case 'NOT NULL':
-                case 'IS NOT NULL':
-                    $where[] = [$k, strtolower(str_replace('IS ', '', $sym))];
-                    break;
-                default:
-                    break;
-            }
-            $index++;
+        $builder->setSearchFields(is_null($searchfields) ? $this->searchFields : $searchfields)
+            ->setRelationSearch(is_null($relationSearch) ? $this->relationSearch : $relationSearch);
+
+        // 数据限制
+        $dataLimitIds = $this->getDataLimitAdminIds();
+        if (is_array($dataLimitIds)) {
+            $builder->setDataLimit($this->dataLimit, $this->dataLimitField, $dataLimitIds);
         }
-        if (!empty($this->model)) {
-            $this->model->alias($alias);
-        }
-        $model = $this->model;
-        $where = function ($query) use ($where, $alias, $bind, &$model) {
-            if (!empty($model)) {
-                $model->alias($alias);
-                $model->bind($bind);
-            }
-            foreach ($where as $k => $v) {
-                if (is_array($v)) {
-                    call_user_func_array([$query, 'where'], $v);
-                } else {
-                    $query->where($v);
-                }
-            }
-        };
-        return [$where, $sort, $order, $offset, $limit, $page, $alias, $bind];
+
+        return $builder->build();
     }
 
     /**

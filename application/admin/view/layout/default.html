@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html style="--primary-color:{$Think.config.fastadmin.primary_color|default='#435ab9'};--primary-color-rgb:{:implode(',',hex2rgb($Think.config.fastadmin.primary_color??'#435ab9'))};">
     <head>
         {include file="common/meta" /}
     </head>
@@ -10,21 +10,10 @@
                 <div id="content">
                     <div class="row">
                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                            <section class="content-header hide">
-                                <h1>
-                                    {:__('Dashboard')}
-                                    <small>{:__('Control panel')}</small>
-                                </h1>
-                            </section>
                             {if !IS_DIALOG && !$Think.config.fastadmin.multiplenav && $Think.config.fastadmin.breadcrumb}
                             <!-- RIBBON -->
                             <div id="ribbon">
                                 <ol class="breadcrumb pull-left">
-                                    {if condition="$auth->check('dashboard')"}
-                                    <li><a href="dashboard" class="addtabsit"><i class="fa fa-dashboard"></i> {:__('Dashboard')}</a></li>
-                                    {/if}
-                                </ol>
-                                <ol class="breadcrumb pull-right">
                                     {foreach $breadcrumb as $vo}
                                     <li><a href="javascript:;" data-url="{$vo.url|htmlentities}">{$vo.title|htmlentities}</a></li>
                                     {/foreach}

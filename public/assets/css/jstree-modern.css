@@ -1,0 +1,355 @@
+/*!
+ * jsTree Modern Skin 2.1
+ * 独立主题，不覆盖 default / large / small，也不修改页面其他组件。
+ * 1. 引入 jsTree default/style.min.css（提供 jsTree 基础结构）。
+ * 2. 本文件放到 jstree/themes/modern/style.css，jsTree 会自动加载。
+ * 3. 初始化：core.themes: { name: "modern", dots: false, icons: false }
+ * 4. 删除 variant: "large" 配置，不要混用 default 主题的旧皮肤。
+ */
+.jstree-modern {
+  --jstree-brand: #6474d9;
+  --jstree-soft: #f0f2fd;
+  --jstree-text: #303746;
+  --jstree-muted: #939cad;
+  --jstree-line: #e6e9f0;
+  --jstree-row: 32px;
+  --jstree-indent: 24px;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  font-size: 14px;
+  color: var(--jstree-text);
+  line-height: normal;
+}
+/* 隔离后台常见的 li、i、a、::before 全局样式 */
+.jstree-modern,
+.jstree-modern .jstree-node,
+.jstree-modern .jstree-children,
+.jstree-modern .jstree-container-ul,
+.jstree-modern .jstree-anchor,
+.jstree-modern .jstree-icon,
+.jstree-modern .jstree-wholerow {
+  box-sizing: border-box;
+}
+.jstree-modern .jstree-node,
+.jstree-modern .jstree-children,
+.jstree-modern .jstree-container-ul {
+  text-align: left;
+  text-indent: 0;
+  float: none;
+  border: 0;
+  box-shadow: none;
+}
+.jstree-modern .jstree-node::before,
+.jstree-modern .jstree-children::before,
+.jstree-modern .jstree-container-ul::before {
+  display: none;
+  content: none;
+}
+/* ---------- 必要的树结构（仅在本主题内生效） ---------- */
+.jstree-modern .jstree-node,
+.jstree-modern .jstree-children,
+.jstree-modern .jstree-container-ul {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jstree-modern .jstree-node {
+  white-space: nowrap;
+}
+/* 子容器恢复换行：叶子标签过多时自动折行；节点自身已有 nowrap，标题行不受影响 */
+.jstree-modern .jstree-children {
+  white-space: normal;
+}
+.jstree-modern .jstree-icon,
+.jstree-modern .jstree-icon:empty {
+  display: inline-block;
+  position: relative;
+  width: 24px;
+  height: var(--jstree-row);
+  line-height: var(--jstree-row);
+  margin: 0;
+  padding: 0;
+  vertical-align: top;
+  text-align: center;
+  text-decoration: none;
+  text-indent: 0;
+  border: 0;
+  border-radius: 0;
+  float: none;
+  background: transparent;
+  box-shadow: none;
+}
+.jstree-modern .jstree-anchor,
+.jstree-modern .jstree-anchor:link,
+.jstree-modern .jstree-anchor:visited,
+.jstree-modern .jstree-anchor:hover,
+.jstree-modern .jstree-anchor:active {
+  display: inline-block;
+  height: var(--jstree-row);
+  line-height: var(--jstree-row);
+  padding: 0 10px 0 0;
+  margin: 0;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  font-family: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  text-indent: 0;
+  vertical-align: top;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  float: none;
+}
+.jstree-modern .jstree-anchor:focus {
+  outline: none;
+}
+.jstree-modern .jstree-node {
+  position: relative;
+  min-height: var(--jstree-row);
+  min-width: var(--jstree-indent);
+  line-height: var(--jstree-row);
+  margin: 0 0 0 var(--jstree-indent);
+  padding: 0;
+  height: auto;
+  background: transparent;
+  overflow: visible;
+}
+.jstree-modern > .jstree-container-ul > .jstree-node {
+  margin-left: 0;
+}
+.jstree-modern .jstree-ocl {
+  cursor: pointer;
+}
+.jstree-modern .jstree-leaf > .jstree-ocl {
+  cursor: default;
+}
+.jstree-modern .jstree-open > .jstree-children {
+  display: block;
+}
+.jstree-modern .jstree-closed > .jstree-children,
+.jstree-modern .jstree-leaf > .jstree-children {
+  display: none;
+}
+.jstree-modern .jstree-hidden,
+.jstree-modern .jstree-node.jstree-hidden {
+  display: none;
+}
+/* ---------- 整行插件：只维持布局，不画整行背景 ---------- */
+.jstree-modern .jstree-wholerow-ul {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+}
+.jstree-modern .jstree-wholerow-ul .jstree-anchor,
+.jstree-modern .jstree-wholerow-ul .jstree-icon {
+  position: relative;
+}
+.jstree-modern .jstree-wholerow-ul .jstree-wholerow {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--jstree-row);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+/* ---------- 悬停与选中：只作用于文字区域 ---------- */
+.jstree-modern .jstree-hovered {
+  background: #f4f5f9;
+}
+.jstree-modern .jstree-clicked {
+  background: transparent;
+  color: inherit;
+}
+.jstree-modern .jstree-wholerow-clicked {
+  background: transparent;
+}
+.jstree-modern .jstree-wholerow-hovered {
+  background: #f7f8fb;
+}
+/* ---------- 层级线：父节点到直接子节点的浅线 ---------- */
+.jstree-modern .jstree-node::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 1px;
+  background: var(--jstree-line);
+  pointer-events: none;
+}
+/* 末尾子节点：引导线只画到其标题行底端，保证线段贯通到组末、又不停在半途 */
+.jstree-modern .jstree-last::after {
+  bottom: auto;
+  height: var(--jstree-row);
+}
+/* 叶子标签和顶层模块不画引导线（放在 last 规则之后，末尾叶子也不画） */
+.jstree-modern .jstree-leaf::after,
+.jstree-modern > .jstree-container-ul > .jstree-node::after {
+  display: none;
+}
+/* ---------- 展开箭头 ---------- */
+.jstree-modern .jstree-ocl {
+  position: relative;
+  width: 24px;
+  background: transparent;
+}
+/* ---------- 展开箭头 ----------
+ * 箭头绘制在一条与 ocl 等宽（24px）的水平条带中，SVG 字形在条带内水平居中；
+ * 折叠（右箭头）与展开（下箭头）只是整个条带绕自身中心旋转 ±90°，
+ * 旋转中心固定，因此两种状态下箭头视觉重心完全一致，不会左右偏移。
+ */
+.jstree-modern .jstree-ocl::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--jstree-row) / 2 - 5px);
+  width: 24px;
+  height: 10px;
+  background-color: #a0a8b8;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M2.5 3l3.5 4 3.5-4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 10px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M2.5 3l3.5 4 3.5-4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px 10px no-repeat;
+  transform: rotate(-90deg);
+  /* 折叠态：右箭头 */
+  transform-origin: center;
+  transition: transform 0.16s;
+}
+.jstree-modern .jstree-open > .jstree-ocl::before {
+  transform: rotate(0deg);
+}
+/* 展开态：下箭头 */
+.jstree-modern .jstree-ocl:hover::before {
+  background-color: var(--jstree-brand);
+}
+.jstree-modern .jstree-leaf > .jstree-ocl::before {
+  display: none;
+}
+/* ---------- 复选框：全尺寸像素定位，避免背景图偏移 ---------- */
+.jstree-modern .jstree-checkbox {
+  position: relative;
+  width: 22px;
+  background: transparent;
+}
+.jstree-modern .jstree-checkbox::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: calc(var(--jstree-row) / 2 - 8px);
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px solid #c6cdd9;
+  border-radius: 3px;
+  background: #fff;
+}
+.jstree-modern .jstree-checkbox::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: calc(var(--jstree-row) / 2 - 6px);
+  /* 对号整体上移 2px */
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+}
+.jstree-modern .jstree-checkbox:hover::before {
+  border-color: var(--jstree-brand);
+}
+.jstree-modern .jstree-clicked > .jstree-checkbox::before,
+.jstree-modern .jstree-checkbox.jstree-checked::before {
+  border-color: var(--jstree-brand);
+  background: var(--jstree-brand);
+}
+.jstree-modern .jstree-clicked > .jstree-checkbox::after,
+.jstree-modern .jstree-checkbox.jstree-checked::after {
+  opacity: 1;
+}
+.jstree-modern .jstree-checkbox.jstree-undetermined::before {
+  border-color: var(--jstree-brand);
+  background: var(--jstree-soft);
+}
+.jstree-modern .jstree-checkbox.jstree-undetermined::after {
+  left: 6px;
+  top: calc(var(--jstree-row) / 2 - 1px);
+  width: 8px;
+  height: 2px;
+  border: 0;
+  border-radius: 1px;
+  background: var(--jstree-brand);
+  transform: none;
+  opacity: 1;
+}
+.jstree-modern .jstree-no-checkboxes .jstree-checkbox {
+  display: none !important;
+}
+/* ---------- 默认不显示节点图标，避免大图和位图干扰 ---------- */
+.jstree-modern .jstree-themeicon {
+  display: none;
+  background: none;
+}
+.jstree-modern .jstree-no-icons .jstree-themeicon {
+  display: none !important;
+}
+.jstree-modern .jstree-disabled {
+  color: #aab1bd;
+}
+.jstree-modern .jstree-checkbox-disabled {
+  opacity: 0.45;
+}
+/* ---------- 一级分组：克制的小间距，不拉伸整行 ---------- */
+.jstree-modern > .jstree-container-ul > .jstree-node {
+  margin-top: 8px;
+}
+.jstree-modern > .jstree-container-ul > .jstree-node:first-child {
+  margin-top: 0;
+}
+.jstree-modern > .jstree-container-ul > .jstree-node > .jstree-anchor {
+  font-weight: 600;
+}
+.jstree-modern .jstree-search {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: #fff0d9;
+  color: #9b5c10;
+  font-style: normal;
+  font-weight: 500;
+}
+/* ---------- 叶子权限：同组内横向排列，空间不足自动换行 ---------- */
+/* 复选框对齐父节点复选框：父复选框 = ocl(24px) + 复选框内 3px 内边距 */
+.jstree-modern .jstree-children > .jstree-leaf {
+  display: inline-block;
+  margin-left: var(--jstree-indent);
+  margin-bottom: 4px;
+  vertical-align: top;
+}
+.jstree-modern .jstree-children > .jstree-leaf > .jstree-wholerow {
+  display: none;
+}
+.jstree-modern .jstree-children > .jstree-leaf > .jstree-ocl {
+  display: none;
+}
+.jstree-modern .jstree-children > .jstree-leaf > .jstree-anchor {
+  padding-right: 8px;
+  border-radius: 6px;
+}
+.jstree-modern .jstree-children > .jstree-leaf > .jstree-anchor:hover {
+  background: var(--jstree-soft);
+}
+/* 有嵌套子模块的父级仍保持纵向树形布局 */
+.jstree-modern .jstree-node:not(.jstree-leaf) > .jstree-children {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jstree-modern * {
+    transition: none !important;
+  }
+}

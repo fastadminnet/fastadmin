@@ -247,6 +247,11 @@ class Crud extends Command
      */
     protected $fieldMaxLen = 0;
 
+    /**
+     * 禁用的字段类型
+     */
+    protected $disabledColumnType = ['BLOB', 'TINYBLOB', 'MEDIUMBLOB', 'LONGBLOB', 'BINARY', 'VARBINARY', 'BIT', 'GEOMETRY', 'POINT', 'LINESTRING', 'POLYGON', 'MULTIPOINT', 'MULTILINESTRING', 'MULTIPOLYGON', 'GEOMETRYCOLLECTION'];
+
     protected function configure()
     {
         $this
@@ -609,6 +614,10 @@ class Crud extends Command
         $columnList = $dbconnect->query($sql, [$dbname, $modelTableName]);
         $fieldArr = [];
         foreach ($columnList as $k => $v) {
+            $columnType = strtoupper(substr($v['COLUMN_TYPE'], 0, strpos($v['COLUMN_TYPE'], '(')));
+            if (in_array($columnType, $this->disabledColumnType)) {
+                throw new Exception('Column type not supported: ' . $columnType);
+            }
             $fieldArr[] = $v['COLUMN_NAME'];
         }
 
@@ -618,6 +627,10 @@ class Crud extends Command
 
             $relationFieldList = [];
             foreach ($relationColumnList as $k => $v) {
+                $columnType = strtoupper(substr($v['COLUMN_TYPE'], 0, strpos($v['COLUMN_TYPE'], '(')));
+                if (in_array($columnType, $this->disabledColumnType)) {
+                    throw new Exception('Column type not supported: ' . $columnType);
+                }
                 $relationFieldList[] = $v['COLUMN_NAME'];
             }
             if (!$relation['relationPrimaryKey']) {

@@ -33,7 +33,7 @@ class User extends Model
      */
     public function getUrlAttr($value, $data)
     {
-        return str_replace("{uid}", $data['id'], config('fastadmin.user_home_url') ?: "/u/{uid}");
+        return str_replace("{uid}", (string) $data['id'], config('fastadmin.user_home_url') ?: "/u/{uid}");
     }
 
     /**

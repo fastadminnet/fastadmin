@@ -11,6 +11,10 @@
 // +----------------------------------------------------------------------
 // 应用行为扩展定义文件
 return [
+    // 应用开始
+    'module_init'      => [
+        'app\\admin\\behavior\\Common',
+    ],
     // 应用结束
     'app_end'      => [
         'app\\admin\\behavior\\AdminLog',

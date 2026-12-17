@@ -1,5 +1,5 @@
 @import url("../css/bootstrap.css");
-@import url("../css/fastadmin.css");
+@import url("../css/common.css");
 @import url("../css/iconfont.css");
 @import url("../libs/font-awesome/css/font-awesome.min.css");
 @import url("../libs/toastr/toastr.min.css");
@@ -278,17 +278,18 @@ body {
 body {
   padding-top: 60px;
   font-size: 14px;
-  background: #f4f6f8;
   height: 100%;
-  line-height: 1.5715;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: 'liga';
   -webkit-text-size-adjust: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Ubuntu, Helvetica Neue, Helvetica, Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei UI, Microsoft YaHei, Source Han Sans CN, sans-serif;
   font-weight: 400;
-  color: #616161;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: #f3f5f9;
+  color: #1e293b;
+  min-height: 100vh;
+  line-height: 1.6;
 }
 a {
   color: #007bff;
@@ -553,10 +554,10 @@ form.form-horizontal .control-label {
 }
 .panel-default {
   padding: 0 15px;
-  border: none;
-  -webkit-box-shadow: none;
-  -moz-box-shadow: none;
-  box-shadow: none;
+  border-radius: 10px;
+  border: 1px solid #f0f0f5;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 .panel-default > .panel-heading {
   position: relative;
@@ -570,8 +571,12 @@ form.form-horizontal .control-label {
   height: 50px;
   line-height: 31px;
   font-size: 18px;
-  padding: 10px 0;
   border-bottom: 1px solid #f5f5f5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 25px;
+  border-bottom: 1px solid #f5f7fa;
 }
 .panel-default > .panel-heading .panel-title {
   color: #313131;
@@ -880,6 +885,11 @@ main.content {
   padding: 20px 0 10px 0;
   margin-bottom: 20px;
   background-color: #fff;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #f0f0f5;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 .sidenav .list-group:last-child {
   margin-bottom: 0;

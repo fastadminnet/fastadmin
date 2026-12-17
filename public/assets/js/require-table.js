@@ -326,13 +326,13 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                                     var drag_max_y = dragrect.y + dragrect.height;
                                     var overlapped = td_min_x <= drag_max_x && td_max_x >= drag_min_x && td_min_y <= drag_max_y && td_max_y >= drag_min_y;
                                     if (overlapped) {
-                                        if (!$(this).hasClass("overlaped")) {
-                                            $(this).addClass("overlaped");
+                                        if (!$(this).hasClass("overlapped")) {
+                                            $(this).addClass("overlapped");
                                             checkbox.trigger("click");
                                         }
                                     } else {
-                                        if ($(this).hasClass("overlaped")) {
-                                            $(this).removeClass("overlaped");
+                                        if ($(this).hasClass("overlapped")) {
+                                            $(this).removeClass("overlapped");
                                             checkbox.trigger("click");
                                         }
                                     }
@@ -370,7 +370,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                                 $(document.body).css({'MozUserSelect': 'none', 'webkitUserSelect': 'none'}).attr('unselectable', 'on');
                                 $(document).on("mousemove", mousemove).on("mouseup", mouseup).on("selectstart", selectstart);
                                 if (options.dragCheckboxMultiselect) {
-                                    $(Table.config.checkboxtd, table).removeClass("overlaped");
+                                    $(Table.config.checkboxtd, table).removeClass("overlapped");
                                 }
                             }
                         });
@@ -484,7 +484,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         return;
                     }
                     var title = $(that).data('title') || $(that).attr("title") || __('Edit');
-                    var data = $(that).data() || {};
+                    var data = $.extend({}, $(that).data());
                     delete data.title;
                     //循环弹出多个编辑框
                     $.each(Table.api.selecteddata(table), function (index, row) {
@@ -796,7 +796,7 @@ define(['jquery', 'bootstrap', 'moment', 'moment/locale/zh-cn', 'bootstrap-table
                         }
                         Layer.confirm(
                             __('Are you sure you want to delete this item?'),
-                            {icon: 3, title: __('Warning'), offset: [top, left], shadeClose: true, btn: [__('OK'), __('Cancel')]},
+                            {icon: 3, title: __('Warning'), focusBtn:true, offset: [top, left], shadeClose: true, btn: [__('OK'), __('Cancel')]},
                             function (index) {
                                 var table = $(that).closest('table');
                                 var options = table.bootstrapTable('getOptions');

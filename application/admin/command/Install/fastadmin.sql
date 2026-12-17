@@ -353,6 +353,15 @@ INSERT INTO `fa_config` VALUES (18, 'attachmentcategory', 'dictionary', 'Attachm
 COMMIT;
 
 -- ----------------------------
+-- Table structure for fa_config_addon
+-- ----------------------------
+CREATE TABLE `fa_config_addon` (
+   `name` varchar(30) NOT NULL COMMENT '插件标识',
+   `content` text COMMENT '配置信息',
+   PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='插件配置表';
+
+-- ----------------------------
 -- Table structure for fa_ems
 -- ----------------------------
 CREATE TABLE `fa_ems`  (

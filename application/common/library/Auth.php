@@ -17,6 +17,9 @@ class Auth
     protected static $instance = null;
     protected $_error = '';
     protected $_logined = false;
+    /**
+     * @var User
+     */
     protected $_user = null;
     protected $_token = '';
     //Token默认有效时长

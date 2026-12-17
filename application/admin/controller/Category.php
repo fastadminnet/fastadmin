@@ -134,9 +134,7 @@ class Category extends Backend
                     } else {
                         $this->error($row->getError());
                     }
-                } catch (\think\exception\PDOException $e) {
-                    $this->error($e->getMessage());
-                } catch (\think\Exception $e) {
+                } catch (\Throwable $e) {
                     $this->error($e->getMessage());
                 }
             }

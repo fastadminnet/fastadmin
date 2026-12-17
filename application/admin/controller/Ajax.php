@@ -40,6 +40,9 @@ class Ajax extends Backend
     public function lang()
     {
         $this->request->route(['callback'=>'define']);
+        if($this->request->method(true) !== 'GET') {
+            return jsonp(['errmsg' => 'Invalid method'], 200, [], ['json_encode_param' => JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE]);
+        }
         $header = ['Content-Type' => 'application/javascript'];
         if (!config('app_debug')) {
             $offset = 30 * 60 * 60 * 24; // 缓存一个月

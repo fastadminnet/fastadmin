@@ -44,7 +44,7 @@ class Sms
      * 发送验证码
      *
      * @param int    $mobile 手机号
-     * @param int    $code   验证码,为空时将自动生成6位数字
+     * @param int    $code   验证码,为空时将自动生成4位数字
      * @param string $event  事件
      * @return  boolean
      */
@@ -130,7 +130,6 @@ class Sms
                 return false;
             }
 
-
             // 先增加验证次数（无论验证成功失败都计数）
             Db::name('sms')
                 ->where('id', $sms['id'])
@@ -142,7 +141,7 @@ class Sms
                 return false;
             }
 
-            // 删除验证码
+            // 验证成功后删除验证码
             if ($flush) {
                 self::flush($mobile, $event);
             }

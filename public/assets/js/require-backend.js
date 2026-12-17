@@ -38,7 +38,6 @@ require.config({
         'dragsort': '../libs/fastadmin-dragsort/jquery.dragsort',
         'sortable': '../libs/Sortable/Sortable.min',
         'addtabs': '../libs/fastadmin-addtabs/jquery.addtabs',
-        'slimscroll': '../libs/jquery-slimscroll/jquery.slimscroll',
         'validator': '../libs/nice-validator/dist/jquery.validator',
         'validator-lang': '../libs/nice-validator/dist/local/zh-CN',
         'toastr': '../libs/toastr/toastr',
@@ -100,7 +99,7 @@ require.config({
             exports: '$.fn.extend'
         },
         'adminlte': {
-            deps: ['bootstrap', 'slimscroll'],
+            deps: ['bootstrap'],
             exports: '$.AdminLTE'
         },
         'bootstrap-daterangepicker': [
@@ -110,7 +109,7 @@ require.config({
             'moment/locale/zh-cn',
         ],
         'bootstrap-select-lang': ['bootstrap-select'],
-        'jstree': ['css!../libs/jstree/dist/themes/default/style.css'],
+        'jstree': ['css!../libs/jstree/dist/themes/default/style.css', 'css!../css/jstree-modern.css'],
         'validator-lang': ['validator'],
         'citypicker': ['citypicker-data', 'css!../libs/fastadmin-citypicker/dist/css/city-picker.css']
     },
