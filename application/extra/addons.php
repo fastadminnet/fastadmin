@@ -1,16 +1,10 @@
 <?php
 
-return array (
-  'autoload' => false,
-  'hooks' => 
-  array (
-  ),
-  'route' => 
-  array (
-  ),
-  'priority' => 
-  array (
-  ),
-  'domain' => '',
-  'debug' => false,
-);
+return [
+    'autoload' => false,
+    'hooks' => [],
+    'route' => [],
+    'priority' => [],
+    'domain' => '',
+    'debug' => false,
+];
