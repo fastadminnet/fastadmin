@@ -17,10 +17,16 @@ class Version
      */
     public static function check($version, $data = [])
     {
+        $version = (string)$version;
         //版本号以.分隔
-        $data = is_array($data) ? $data : [$data];
+        $data = is_array($data) ? $data : explode(',', (string)$data);
+        $data = array_values(array_filter(array_map(function ($item) {
+            return trim((string)$item);
+        }, $data), function ($item) {
+            return $item !== '';
+        }));
         if ($data) {
-            if (in_array("*", $data) || in_array($version, $data)) {
+            if (in_array("*", $data, true) || in_array($version, $data, true)) {
                 return true;
             }
             $ver = explode('.', $version);
@@ -28,7 +34,7 @@ class Version
                 $versize = count($ver);
                 //验证允许的版本
                 foreach ($data as $m) {
-                    $c = explode('.', $m);
+                    $c = explode('.', (string)$m);
                     if (!$c || $versize != count($c)) {
                         continue;
                     }
@@ -58,22 +64,27 @@ class Version
      */
     public static function compare($v1, $v2)
     {
-        if ($v2 == "*" || $v1 == $v2) {
+        $v1 = (string)$v1;
+        $v2 = (string)$v2;
+        if ($v2 === "*" || $v1 === $v2) {
             return true;
-        } else {
-            $values = [];
-            $k = explode(',', $v2);
-            foreach ($k as $v) {
-                if (strpos($v, '-') !== false) {
-                    list($start, $stop) = explode('-', $v);
-                    for ($i = $start; $i <= $stop; $i++) {
-                        $values[] = $i;
+        }
+        foreach (explode(',', $v2) as $v) {
+            $v = trim($v);
+            // 仅将 "a-b" 形式且两端均为数字的片段识别为区间，避免 "-1" 等畸形值死循环
+            if (strpos($v, '-') > 0) {
+                [$start, $stop] = explode('-', $v, 2);
+                if (is_numeric($start) && is_numeric($stop)) {
+                    if (is_numeric($v1) && (float)$v1 >= (float)$start && (float)$v1 <= (float)$stop) {
+                        return true;
                     }
-                } else {
-                    $values[] = $v;
+                    continue;
                 }
             }
-            return in_array($v1, $values) ? true : false;
+            if ($v1 == $v) {
+                return true;
+            }
         }
+        return false;
     }
 }
