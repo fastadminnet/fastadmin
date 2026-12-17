@@ -45,6 +45,12 @@ return [
     'login_captcha'           => !true,
     //后台登录失败超过10次则1天后重试
     'login_failure_retry'     => true,
+    //登录防暴力破解：统计窗口内单账号最大失败次数(0关闭账号维度)
+    'login_limit_max'         => 5,
+    //登录防暴力破解：统计窗口内单IP最大失败次数(0关闭IP维度)
+    'login_limit_ip_max'      => 20,
+    //登录防暴力破解：统计窗口与锁定时长(秒,0关闭登录限流)
+    'login_limit_window'      => 600,
     //后台是否同一账号同一时间只能在一个地方登录
     'login_unique'            => false,
     //后台是否开启IP变动检测
@@ -53,8 +59,20 @@ return [
     'login_background'      => "",
     //短信验证码长度
     'sms_captcha_length'    => 6,
+    //短信：同一手机号发送间隔(秒),0为不限制
+    'sms_send_interval'     => 60,
+    //短信：同一手机号每日最大发送次数,0为不限制
+    'sms_send_max'          => 10,
+    //短信：同一IP每小时最大发送次数,0为不限制
+    'sms_send_ip_max'       => 5,
     //邮件验证码长度
     'ems_captcha_length'    => 6,
+    //邮件：同一邮箱发送间隔(秒),0为不限制
+    'ems_send_interval'     => 60,
+    //邮件：同一邮箱每日最大发送次数,0为不限制
+    'ems_send_max'          => 10,
+    //邮件：同一IP每小时最大发送次数,0为不限制
+    'ems_send_ip_max'       => 5,
     //是否启用简洁导航，如同时启用多级菜单导航，简洁导航将失效
     'simplenav'               => false,
     //是否启用多级菜单导航
@@ -81,6 +99,14 @@ return [
     'addon_pure_mode'       => !true,
     //允许跨域的域名,多个以,分隔
     'cors_request_domain'     => 'localhost,127.0.0.1,null',
+    //是否开启API接口限流
+    'api_rate_limit'          => true,
+    //API接口限流：每个统计周期内单IP/单用户最大请求次数
+    'api_rate_limit_max'      => 120,
+    //API接口限流：统计周期(秒)
+    'api_rate_limit_window'   => 60,
+    //API接口限流排除的控制器/方法,格式如 common/init,支持通配符 *
+    'api_rate_limit_exclude'  => [],
     //版本号（引用 application/version.php 中的 FA_VERSION 常量，升级只改该常量）
     'version'               => FA_VERSION,
     //API接口地址

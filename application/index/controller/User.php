@@ -5,6 +5,7 @@ namespace app\index\controller;
 use addons\wechat\model\WechatCaptcha;
 use app\common\controller\Frontend;
 use app\common\library\Ems;
+use app\common\library\LoginThrottle;
 use app\common\library\Sms;
 use app\common\model\Attachment;
 use fast\Random;
@@ -216,7 +217,11 @@ class User extends Frontend
             if (!Validate::regex($mobile, "^1\d{10}$")) {
                 $this->error(__('Mobile is incorrect'));
             }
+            if (LoginThrottle::check('user', $mobile) > 0) {
+                $this->error('Too many login attempts, please try again later');
+            }
             if (!Sms::check($mobile, $captcha, 'mobilelogin')) {
+                LoginThrottle::fail('user', $mobile);
                 $this->error(__('Captcha is incorrect'));
             }
             $user = \app\common\model\User::getByMobile($mobile);
@@ -232,6 +237,7 @@ class User extends Frontend
                 $ret = $this->auth->register($username, Random::alnum(), '', $mobile, ['nickname' => $nickname, 'verification' => ['mobile' => 1]]);
             }
             if ($ret) {
+                LoginThrottle::clear('user', $mobile);
                 Sms::flush($mobile, 'mobilelogin');
                 $data = ['userinfo' => $this->auth->getUserinfo()];
                 $this->success(__('Logged in successful'), $url);

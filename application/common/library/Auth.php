@@ -221,9 +221,15 @@ class Auth
      */
     public function login($account, $password)
     {
+        // 登录防暴力破解（账号 + IP 双维度）
+        if (LoginThrottle::check('user', $account) > 0) {
+            $this->setError('Too many login attempts, please try again later');
+            return false;
+        }
         $field = Validate::is($account, 'email') ? 'email' : (Validate::regex($account, '/^1\d{10}$/') ? 'mobile' : 'username');
         $user = User::get([$field => $account]);
         if (!$user) {
+            LoginThrottle::fail('user', $account);
             $this->setError('Account is incorrect');
             return false;
         }
@@ -240,10 +246,12 @@ class Auth
 
         if ($user->password != $this->getEncryptPassword($password, $user->salt)) {
             $user->save(['loginfailure' => $user->loginfailure + 1, 'loginfailuretime' => time()]);
+            LoginThrottle::fail('user', $account);
             $this->setError('Password is incorrect');
             return false;
         }
 
+        LoginThrottle::clear('user', $account);
         //直接登录会员
         return $this->direct($user->id);
     }

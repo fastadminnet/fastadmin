@@ -55,14 +55,6 @@ class Sms extends Api
         if (!preg_match("/^[a-z0-9_\-]{3,30}\$/i", $event)) {
             $this->error(__('事件名称错误'));
         }
-        $last = Smslib::get($mobile, $event);
-        if ($last && time() - $last['createtime'] < 60) {
-            $this->error(__('发送频繁'));
-        }
-        $ipSendTotal = \app\common\model\Sms::where(['ip' => $this->request->ip()])->whereTime('createtime', '-1 hours')->count();
-        if ($ipSendTotal >= 5) {
-            $this->error(__('发送频繁'));
-        }
         if ($event) {
             $userinfo = User::getByMobile($mobile);
             if ($event == 'register' && $userinfo) {
@@ -83,7 +75,7 @@ class Sms extends Api
         if ($ret) {
             $this->success(__('发送成功'));
         } else {
-            $this->error(__('发送失败，请检查短信配置是否正确'));
+            $this->error(Smslib::getError() ?: __('发送失败，请检查短信配置是否正确'));
         }
     }
 

@@ -40,6 +40,7 @@ return [
     'Password is incorrect'                                      => '密码不正确',
     'Admin is forbidden'                                         => '管理员已经被禁止登录',
     'Please try again after 1 day'                               => '请于1天后再尝试登录',
+    'Too many login attempts, please try again later'            => '登录尝试过于频繁，请稍后再试',
     'Login successful'                                           => '登录成功!',
     'Logout successful'                                          => '退出成功!',
     'Are you sure you want to sign out?'                         => '确定要退出后台管理吗？',

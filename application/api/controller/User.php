@@ -4,6 +4,7 @@ namespace app\api\controller;
 
 use app\common\controller\Api;
 use app\common\library\Ems;
+use app\common\library\LoginThrottle;
 use app\common\library\Sms;
 use fast\Random;
 use think\Config;
@@ -79,7 +80,11 @@ class User extends Api
         if (!Validate::regex($mobile, "^1\d{10}$")) {
             $this->error(__('Mobile is incorrect'));
         }
+        if (LoginThrottle::check('user', $mobile) > 0) {
+            $this->error(__('Too many login attempts, please try again later'));
+        }
         if (!Sms::check($mobile, $captcha, 'mobilelogin', true)) {
+            LoginThrottle::fail('user', $mobile);
             $this->error(__('Captcha is incorrect'));
         }
         $user = \app\common\model\User::getByMobile($mobile);
@@ -93,6 +98,7 @@ class User extends Api
             $ret = $this->auth->register('', Random::alnum(16), '', $mobile, ['verification' => ['email' => 0, 'mobile' => 1]]);
         }
         if ($ret) {
+            LoginThrottle::clear('user', $mobile);
             $data = ['userinfo' => $this->auth->getUserinfo()];
             $this->success(__('Logged in successful'), $data);
         } else {

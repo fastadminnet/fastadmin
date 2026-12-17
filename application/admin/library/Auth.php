@@ -3,6 +3,7 @@
 namespace app\admin\library;
 
 use app\admin\model\Admin;
+use app\common\library\LoginThrottle;
 use fast\Random;
 use fast\Tree;
 use think\Config;
@@ -38,8 +39,14 @@ class Auth extends \fast\Auth
      */
     public function login($username, $password, $keeptime = 0)
     {
+        // 登录防暴力破解（账号 + IP 双维度）
+        if (LoginThrottle::check('admin', $username) > 0) {
+            $this->setError('Too many login attempts, please try again later');
+            return false;
+        }
         $admin = Admin::get(['username' => $username]);
         if (!$admin) {
+            LoginThrottle::fail('admin', $username);
             $this->setError('Username is incorrect');
             return false;
         }
@@ -54,9 +61,11 @@ class Auth extends \fast\Auth
         if ($admin->password != $this->getEncryptPassword($password, $admin->salt)) {
             $admin->loginfailure++;
             $admin->save();
+            LoginThrottle::fail('admin', $username);
             $this->setError('Password is incorrect');
             return false;
         }
+        LoginThrottle::clear('admin', $username);
         $admin->loginfailure = 0;
         $admin->logintime = time();
         $admin->loginip = request()->ip();

@@ -3,6 +3,7 @@
 namespace app\common\controller;
 
 use app\common\library\Auth;
+use app\common\library\RateLimiter;
 use think\Config;
 use think\exception\HttpResponseException;
 use think\exception\ValidateException;
@@ -135,6 +136,9 @@ class Api
             }
         }
 
+        // API 接口限流
+        $this->checkRateLimit($controllername . '/' . $actionname);
+
         $upload = \app\common\model\Config::upload();
 
         // 上传信息配置后
@@ -144,6 +148,52 @@ class Api
 
         // 加载当前控制器语言包
         $this->loadlang($controllername);
+    }
+
+    /**
+     * API 接口限流
+     * 按登录用户或 IP 维度进行固定窗口计数，超限返回 HTTP 429
+     *
+     * @param string $route 控制器/方法，如 user/login
+     */
+    protected function checkRateLimit($route)
+    {
+        $enabled = config('fastadmin.api_rate_limit');
+        if ($enabled === null) {
+            $enabled = true;
+        }
+        if (!$enabled) {
+            return;
+        }
+        $exclude = config('fastadmin.api_rate_limit_exclude');
+        $exclude = is_array($exclude) ? $exclude : ($exclude ? explode(',', $exclude) : []);
+        foreach ($exclude as $pattern) {
+            $pattern = trim($pattern);
+            if ($pattern === '') {
+                continue;
+            }
+            if ($pattern === $route || preg_match('/^' . str_replace('\*', '.*', preg_quote($pattern, '/')) . '$/i', $route)) {
+                return;
+            }
+        }
+        $max = config('fastadmin.api_rate_limit_max');
+        $max = $max === null ? 120 : (int)$max;
+        $window = config('fastadmin.api_rate_limit_window');
+        $window = $window === null ? 60 : (int)$window;
+        if ($max <= 0 || $window <= 0) {
+            return;
+        }
+        $identity = $this->auth->isLogin() ? 'user:' . $this->auth->id : 'ip:' . $this->request->ip();
+        $result = RateLimiter::hit('api:' . $identity, $max, $window);
+        if (!$result['allowed']) {
+            $headers = [
+                'Retry-After'           => (string)$result['retry_after'],
+                'X-RateLimit-Limit'     => (string)$result['limit'],
+                'X-RateLimit-Remaining' => '0',
+                'X-RateLimit-Reset'     => (string)$result['reset'],
+            ];
+            $this->error(__('Too many requests, please try again later'), ['retry_after' => $result['retry_after']], 429, null, $headers);
+        }
     }
 
     /**

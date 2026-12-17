@@ -67,6 +67,7 @@ return [
     'Password and confirm password don\'t match' => '两次输入的密码不一致',
     'Captcha is incorrect'                       => '验证码不正确',
     'Please try again after 1 day'               => '请于1天后再尝试登录',
+    'Too many login attempts, please try again later' => '登录尝试过于频繁，请稍后再试',
     'Logged in successful'                       => '登录成功',
     'Logout successful'                          => '退出成功',
     'User center already closed'                 => '会员中心已经关闭',

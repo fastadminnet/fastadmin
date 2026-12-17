@@ -25,6 +25,12 @@ class Ems
     protected static $maxCheckNums = 10;
 
     /**
+     * 最后一次错误信息
+     * @var string
+     */
+    protected static $error = '';
+
+    /**
      * 获取最后一次邮箱发送的数据
      *
      * @param int    $email 邮箱
@@ -50,9 +56,44 @@ class Ems
      */
     public static function send($email, $code = null, $event = 'default')
     {
+        self::$error = '';
+        $ip = request()->ip();
+
+        // 发送频率限制：邮箱发送间隔 / 邮箱每日上限 / IP 每小时上限
+        $interval = self::getLimitConfig('ems_send_interval', 60);
+        $maxDaily = self::getLimitConfig('ems_send_max', 10);
+        $ipMax = self::getLimitConfig('ems_send_ip_max', 5);
+        $emailHash = md5(strtolower((string)$email));
+        $intervalKey = 'ems:interval:' . $emailHash;
+        $dailyKey = 'ems:daily:' . $emailHash;
+        $ipKey = 'ems:ip:' . $ip;
+
+        $intervalAcquired = false;
+        if ($interval > 0) {
+            $wait = RateLimiter::acquire($intervalKey, $interval);
+            if ($wait > 0) {
+                self::$error = '发送过于频繁，请' . $wait . '秒后再试';
+                return false;
+            }
+            $intervalAcquired = true;
+        }
+        if ($maxDaily > 0 && RateLimiter::attemptsDaily($dailyKey) >= $maxDaily) {
+            if ($intervalAcquired) {
+                RateLimiter::forget($intervalKey);
+            }
+            self::$error = '今日发送次数已达上限，请明天再试';
+            return false;
+        }
+        if ($ipMax > 0 && RateLimiter::attempts($ipKey, 3600) >= $ipMax) {
+            if ($intervalAcquired) {
+                RateLimiter::forget($intervalKey);
+            }
+            self::$error = '当前IP发送次数已达上限，请稍后再试';
+            return false;
+        }
+
         $code = is_null($code) ? Random::numeric(config('fastadmin.ems_captcha_length') ?: 6) : $code;
         $time = time();
-        $ip = request()->ip();
         $ems = \app\common\model\Ems::create(['event' => $event, 'email' => $email, 'code' => $code, 'ip' => $ip, 'createtime' => $time]);
         if (!Hook::get('ems_send')) {
             //采用框架默认的邮件推送
@@ -69,9 +110,42 @@ class Ems
         $result = Hook::listen('ems_send', $ems, null, true);
         if (!$result) {
             $ems->delete();
+            if ($intervalAcquired) {
+                RateLimiter::forget($intervalKey);
+            }
             return false;
         }
+        // 发送成功后记录计数
+        if ($maxDaily > 0) {
+            RateLimiter::hitDaily($dailyKey, $maxDaily);
+        }
+        if ($ipMax > 0) {
+            RateLimiter::hit($ipKey, $ipMax, 3600);
+        }
         return true;
+    }
+
+    /**
+     * 获取最后一次错误信息
+     *
+     * @return string
+     */
+    public static function getError()
+    {
+        return self::$error;
+    }
+
+    /**
+     * 读取限流配置
+     *
+     * @param string $name
+     * @param int    $default
+     * @return int
+     */
+    protected static function getLimitConfig($name, $default)
+    {
+        $value = config('fastadmin.' . $name);
+        return $value === null || $value === '' ? $default : (int)$value;
     }
 
     /**
