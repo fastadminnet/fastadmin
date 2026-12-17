@@ -20,15 +20,22 @@ class Pinyin
     {
         // PHP8.1 起向内部函数传入 null 会触发弃用告警，提前归一化
         $chinese = (string)$chinese;
-        $pinyin = new \Overtrue\Pinyin\Pinyin();
+        static $pinyin = null;
+        if ($pinyin === null) {
+            $pinyin = new \Overtrue\Pinyin\Pinyin();
+        }
         if ($onlyfirst) {
-            $result = $pinyin->abbr($chinese, $delimiter);
+            $result = (string)$pinyin->abbr($chinese, $delimiter);
         } else {
-            $result = $pinyin->permalink($chinese, $delimiter);
+            $result = (string)$pinyin->permalink($chinese, $delimiter);
         }
         if ($ucfirst) {
-            $pinyinArr = explode($delimiter, $result);
-            $result = implode($delimiter, array_map('ucfirst', $pinyinArr));
+            if ($delimiter === '') {
+                $result = ucfirst($result);
+            } else {
+                $pinyinArr = explode($delimiter, $result);
+                $result = implode($delimiter, array_map('ucfirst', $pinyinArr));
+            }
         }
 
         return $result;
