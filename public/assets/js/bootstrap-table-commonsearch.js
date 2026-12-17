@@ -15,6 +15,19 @@
 
     var sprintf = $.fn.bootstrapTable.utils.sprintf;
 
+    // 获取URL中的参数值，查询字符串与pathinfo形式的解析由Fast.api.query统一处理
+    // 忽略FastAdmin自动附加到URL中的框架参数，避免同名字段被误填充
+    var getQueryParam = function (name) {
+        var value = Fast.api.query(name) || '';
+        if (name === 'ref' && value === 'addtabs') {
+            return '';
+        }
+        if ((name === 'addtabs' || name === 'dialog') && value === '1') {
+            return '';
+        }
+        return value;
+    };
+
     var initCommonSearch = function (pColumns, that) {
         var vFormCommon = createFormCommon(pColumns, that);
 
@@ -63,8 +76,8 @@
         for (var i in pColumns) {
             var vObjCol = pColumns[i];
             if (!vObjCol.checkbox && !vObjCol.radio && vObjCol.field && vObjCol.field !== 'operate' && vObjCol.searchable && vObjCol.operate !== false) {
-                var query = Fast.api.query(vObjCol.field);
-                var operate = Fast.api.query(vObjCol.field + "-operate");
+                var query = getQueryParam(vObjCol.field);
+                var operate = getQueryParam(vObjCol.field + "-operate");
 
                 var renderDefault = that.options.renderDefault && (typeof vObjCol.renderDefault == 'undefined' || vObjCol.renderDefault);
                 vObjCol.defaultValue = renderDefault && query ? query : (typeof vObjCol.defaultValue === 'undefined' ? '' : vObjCol.defaultValue);

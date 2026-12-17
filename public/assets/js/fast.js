@@ -176,19 +176,90 @@ define(['jquery', 'bootstrap', 'toastr', 'layer', 'lang'], function ($, undefine
             },
             //查询Url参数
             query: function (name, url) {
-                if (!url) {
-                    url = window.location.href;
+                if (!name) {
+                    return '';
                 }
-                if (!name)
-                    return '';
-                name = name.replace(/[\[\]]/g, "\\$&");
-                var regex = new RegExp("[?&/]" + name + "([=/]([^&#/?]*)|&|#|$)"),
-                    results = regex.exec(url);
-                if (!results)
+                //安全解码：处理 "+" 号及非法编码
+                var decode = function (value) {
+                    try {
+                        return decodeURIComponent(String(value).replace(/\+/g, ' '));
+                    } catch (e) {
+                        return String(value);
+                    }
+                };
+                //去掉hash部分
+                url = String(url || window.location.href).split('#')[0];
+                var queryIndex = url.indexOf('?');
+                var pathname = queryIndex > -1 ? url.slice(0, queryIndex) : url;
+                var search = queryIndex > -1 ? url.slice(queryIndex + 1) : '';
+
+                //1. 优先从查询字符串中取值
+                if (search) {
+                    var pairs = search.split('&');
+                    for (var i = 0; i < pairs.length; i++) {
+                        var pair = pairs[i];
+                        if (!pair) {
+                            continue;
+                        }
+                        var eqIndex = pair.indexOf('=');
+                        var key = eqIndex > -1 ? pair.slice(0, eqIndex) : pair;
+                        if (decode(key) === name) {
+                            return eqIndex > -1 ? decode(pair.slice(eqIndex + 1)) : '';
+                        }
+                    }
+                }
+
+                //2. 兼容ThinkPHP pathinfo形式，如 /admin/stock/goods/index/category_id/3
+                var config = window.Config || {};
+                var action = String(config.actionname || '');
+                //无法确定路由边界时不解析pathinfo，避免误判
+                if (!action) {
                     return null;
-                if (!results[2])
-                    return '';
-                return decodeURIComponent(results[2].replace(/\+/g, " "));
+                }
+                var moduleUrl = String(config.moduleurl || '')
+                    .replace(/^[a-z][a-z0-9+.-]*:\/\/[^\/]*/i, '')
+                    .replace(/\/+$/, '');
+                var controller = String(config.controllername || '')
+                    .replace(/\./g, '/')
+                    .replace(/^\/+|\/+$/g, '');
+                //规范化pathname：去掉协议和域名；相对路径补全模块路径；保证以 "/" 开头；去掉末尾 "/"
+                var host = /^[a-z][a-z0-9+.-]*:\/\/[^\/]*/i.exec(pathname);
+                if (host) {
+                    pathname = pathname.slice(host[0].length);
+                } else if (pathname && pathname.charAt(0) !== '/' && moduleUrl) {
+                    pathname = moduleUrl + '/' + pathname;
+                }
+                if (pathname && pathname.charAt(0) !== '/') {
+                    pathname = '/' + pathname;
+                }
+                pathname = pathname.replace(/\/+$/, '');
+                //路由前缀：/模块/控制器/操作
+                var routePath = ('/' + moduleUrl + '/' + controller + '/' + action)
+                    .replace(/\/+/g, '/')
+                    .replace(/\/+$/, '');
+                //仅匹配完整路由：前缀之后必须是结尾、"/" 或 "."，且不区分大小写
+                //省略操作名时（如 /addon/category_id/3）不解析，避免被ThinkPHP当作操作名
+                var next = pathname.charAt(routePath.length);
+                if (pathname.slice(0, routePath.length).toLowerCase() !== routePath.toLowerCase()
+                    || (next && next !== '/' && next !== '.')) {
+                    return null;
+                }
+                //去掉.html后缀及首尾斜杠
+                var suffix = pathname.slice(routePath.length)
+                    .replace(/^\.html/i, '')
+                    .replace(/\.html$/i, '')
+                    .replace(/^\/+|\/+$/g, '');
+                if (!suffix) {
+                    return null;
+                }
+                //参数按key/value成对排列：key1/value1/key2/value2，忽略多余的斜杠
+                var segments = suffix.split(/\/+/);
+                for (var j = 0; j + 1 < segments.length; j += 2) {
+                    if (decode(segments[j]) === name) {
+                        return decode(segments[j + 1]);
+                    }
+                }
+                return null;
             },
             //打开一个弹出窗口
             open: function (url, title, options) {
