@@ -4,11 +4,9 @@ namespace app\common\behavior;
 
 use think\Config;
 use think\Lang;
-use think\Loader;
 
 class Common
 {
-
     public function appInit()
     {
         $allowLangList = Config::get('allow_lang_list') ?? ['zh-cn', 'en'];
@@ -17,17 +15,62 @@ class Common
 
     public function appDispatch(&$dispatch)
     {
-        $pathinfoArr = explode('/', request()->pathinfo());
-        if (!Config::get('url_domain_deploy') && $pathinfoArr && in_array($pathinfoArr[0], ['index', 'api'])) {
-            //如果是以index或api开始的URL则关闭路由检测
-            \think\App::route(false);
+        // 域名部署模式不做干预
+        if (Config::get('url_domain_deploy')) {
+            return;
         }
+
+        $request     = request();
+        $pathinfo    = $request->pathinfo();
+        if (!$pathinfo) {
+            return;
+        }
+
+        $pathinfoArr = explode('/', $pathinfo);
+        $first       = $pathinfoArr[0];
+
+        // 只针对以 index 或 api 开始的 URL 做兼容处理
+        if (!in_array($first, ['index', 'api'])) {
+            return;
+        }
+
+        // 1. 手动执行一次路由检测
+        $depr   = Config::get('pathinfo_depr') ?: '/';
+        $result = \think\Route::check($request, $request->path(), $depr);
+
+        if (false !== $result) {
+            // 提取路由解析出的变量
+            $routeParams = !empty($result['params']) ? $result['params'] : $request->route();
+            $isGreedyCatch = false;
+
+            if (!empty($routeParams)) {
+                // 获取解析出的第一个路由变量的值
+                reset($routeParams);
+                $firstParamVal = current($routeParams);
+
+                // 如果第一个变量的值正好等于 'api' 或 'index'，
+                // 说明第一段被当成了通配变量（如 :category 捕获了 api），属于伪静态误伤
+                if ($firstParamVal === $first) {
+                    $isGreedyCatch = true;
+                }
+            }
+
+            // 如果是开发者显式定义的路由（非通配误伤），采纳路由调度结果并返回
+            if (!$isGreedyCatch) {
+                $dispatch = $result;
+                return;
+            }
+        }
+
+        // 2. 如果没有匹配到路由，或者是被通配伪静态误抓的请求：
+        // 关闭路由检测，强制退回到 TP 默认的 模块/控制器/方法 调度机制
+        \think\App::route(false);
     }
 
     public function moduleInit(&$request)
     {
         // 设置mbstring字符编码
-        mb_internal_encoding("UTF-8");
+        mb_internal_encoding('UTF-8');
 
         // 如果修改了index.php入口地址，则需要手动修改cdnurl的值
         $url = preg_replace("/\/(\w+)\.php$/i", '', $request->root());
