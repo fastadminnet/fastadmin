@@ -1,14 +1,11 @@
 <?php
 
-// +----------------------------------------------------------------------
-// | ThinkPHP [ WE CAN DO IT JUST THINK ]
-// +----------------------------------------------------------------------
-// | Copyright (c) 2006~2016 http://thinkphp.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Licensed ( http://www.apache.org/licenses/LICENSE-2.0 )
-// +----------------------------------------------------------------------
-// | Author: liu21st <liu21st@gmail.com>
-// +----------------------------------------------------------------------
+/**
+ * 应用核心配置
+ *
+ * 包含应用、模块、URL、模板、日志、缓存、会话、Cookie、分页、验证码、Token 等设置。
+ */
+
 use think\Env;
 
 return [
@@ -33,7 +30,7 @@ return [
     'extra_file_list'         => [THINK_PATH . 'helper' . EXT],
     // 默认输出类型
     'default_return_type'     => 'html',
-    // 默认AJAX 数据返回格式,可选json xml ...
+    // 默认 AJAX 数据返回格式，可选 json xml ...
     'default_ajax_return'     => 'json',
     // 默认JSONP格式返回的处理方法
     'default_jsonp_handler'   => 'jsonpReturn',
@@ -43,7 +40,7 @@ return [
     'default_timezone'        => 'PRC',
     // 是否开启多语言
     'lang_switch_on'          => false,
-    // 默认全局过滤方法 用逗号分隔多个
+    // 默认全局过滤方法，用逗号分隔多个
     'default_filter'          => '',
     // 默认语言
     'default_lang'            => 'zh-cn',
@@ -77,15 +74,15 @@ return [
     // +----------------------------------------------------------------------
     // | URL设置
     // +----------------------------------------------------------------------
-    // PATHINFO变量名 用于兼容模式
+    // PATHINFO 变量名，用于兼容模式
     'var_pathinfo'            => 's',
-    // 兼容PATH_INFO获取
+    // 兼容 PATH_INFO 获取
     'pathinfo_fetch'          => ['ORIG_PATH_INFO', 'REDIRECT_PATH_INFO', 'REDIRECT_URL'],
-    // pathinfo分隔符
+    // pathinfo 分隔符
     'pathinfo_depr'           => '/',
     // URL伪静态后缀
     'url_html_suffix'         => 'html',
-    // URL普通方式参数 用于自动生成
+    // URL 普通方式参数，用于自动生成
     'url_common_param'        => false,
     // URL参数方式 0 按名称成对解析 1 按顺序解析
     'url_param_type'          => 0,
@@ -119,7 +116,7 @@ return [
     // | 模板设置
     // +----------------------------------------------------------------------
     'template'                => [
-        // 模板引擎类型 支持 php think 支持扩展
+        // 模板引擎类型，支持 php think 支持扩展
         'type'           => 'Think',
         // 模板路径
         'view_path'      => '',
@@ -135,10 +132,12 @@ return [
         'taglib_begin'   => '{',
         // 标签库标签结束标记
         'taglib_end'     => '}',
+        // 是否开启模板缓存
         'tpl_cache'      => true,
+        // 模板输出默认过滤方法
         'default_filter' => '',
     ],
-    // 视图输出字符串内容替换,留空则会自动进行计算
+    // 视图输出字符串内容替换，留空则会自动进行计算
     'view_replace_str'        => [
         '__PUBLIC__' => '',
         '__ROOT__'   => '',
@@ -161,7 +160,7 @@ return [
     'error_message'           => '你所浏览的页面暂时无法访问',
     // 显示错误信息
     'show_error_msg'          => false,
-    // 异常处理handle类 留空使用 \think\exception\Handle
+    // 异常处理 handle 类，留空使用 \think\exception\Handle
     'exception_handle'        => '',
     // +----------------------------------------------------------------------
     // | 日志设置
@@ -207,7 +206,7 @@ return [
         'type'           => 'redis',
         // 是否自动开启 SESSION
         'auto_start'     => true,
-        //'cache_limiter'=>''
+        // 'cache_limiter' => ''
     ],
     // +----------------------------------------------------------------------
     // | Cookie设置
@@ -221,20 +220,23 @@ return [
         'path'      => '/',
         // cookie 有效域名
         'domain'    => '',
-        //  cookie 启用安全传输
+        // cookie 启用安全传输
         'secure'    => false,
         // httponly设置
         'httponly'  => '',
         // 是否使用 setcookie
         'setcookie' => true,
     ],
-    //分页配置
+    // 分页配置
     'paginate'                => [
+        // 分页样式
         'type'      => 'bootstrap',
+        // 分页变量名
         'var_page'  => 'page',
+        // 每页记录数
         'list_rows' => 15,
     ],
-    //验证码配置
+    // 验证码配置
     'captcha'                 => [
         // 验证码字符集合
         'codeSet'  => '2345678abcdefhijkmnpqrstuvwxyzABCDEFGHJKLMNPQRTUVWXY',
@@ -242,7 +244,7 @@ return [
         'fontSize' => 18,
         // 是否画混淆曲线
         'useCurve' => false,
-        //使用中文验证码
+        // 使用中文验证码
         'useZh'    => false,
         // 验证码图片高度
         'imageH'   => 40,
@@ -263,9 +265,13 @@ return [
         'key'      => 'cyHMBVCTnvO4x7ij5wFIm9qeNJogkQGA',
         // 加密方式
         'hashalgo' => 'ripemd160',
+        // 旧哈希算法与密钥（升级 hashalgo/key 的过渡期使用：读取存量Token并在命中后自动迁移，留空关闭）
+        // 注意：fa_user_token.token 字段为 varchar(50)，若 hashalgo 升级为 sha256 等更长摘要，需先将字段扩大（如 varchar(64)）
+        'legacy_hashalgo' => '',
+        'legacy_key'      => '',
         // 缓存有效期 0表示永久缓存
         'expire'   => 0,
     ],
-    //FastAdmin配置已分离至 application/extra/fastadmin.php
-    //TP5 会自动加载该文件并注册为 fastadmin 配置组，config('fastadmin.xxx') 调用方式不变
+    // FastAdmin 配置已分离至 application/extra/fastadmin.php
+    // TP5 会自动加载该文件并注册为 fastadmin 配置组，config('fastadmin.xxx') 调用方式不变
 ];

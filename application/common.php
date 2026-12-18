@@ -1,6 +1,10 @@
 <?php
 
-// 公共助手函数
+/**
+ * 公共助手函数
+ *
+ * 定义全局可用的助手函数，涵盖语言、URL、文件、安全校验等。
+ */
 
 use think\exception\HttpResponseException;
 use think\Response;
@@ -9,9 +13,9 @@ if (!function_exists('__')) {
 
     /**
      * 获取语言变量值
-     * @param string         $name 语言变量名
-     * @param string | array $vars 动态变量值
-     * @param string         $lang 语言
+     * @param string       $name 语言变量名
+     * @param string|array $vars 动态变量值
+     * @param string       $lang 语言
      * @return mixed
      */
     function __($name, $vars = [], $lang = '')
@@ -41,7 +45,7 @@ if (!function_exists('format_bytes')) {
     {
         // PHP8 起 round() 不再接受 null/非数值字符串，提前归一化
         $size = (float)$size;
-        $units = array('B', 'KB', 'MB', 'GB', 'TB', 'PB');
+        $units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
         for ($i = 0; $size >= 1024 && $i < 5; $i++) {
             $size /= 1024;
         }
@@ -103,13 +107,12 @@ if (!function_exists('cdnurl')) {
     }
 }
 
-
 if (!function_exists('is_really_writable')) {
 
     /**
      * 判断文件或文件夹是否可写
      * @param string $file 文件或目录
-     * @return    bool
+     * @return bool
      */
     function is_really_writable($file)
     {
@@ -139,7 +142,7 @@ if (!function_exists('rmdirs')) {
      * 删除文件夹
      * @param string $dirname  目录
      * @param bool   $withself 是否删除自身
-     * @return boolean
+     * @return bool
      */
     function rmdirs($dirname, $withself = true)
     {
@@ -168,6 +171,7 @@ if (!function_exists('copydirs')) {
      * 复制文件夹
      * @param string $source 源文件夹
      * @param string $dest   目标文件夹
+     * @return void
      */
     function copydirs($source, $dest)
     {
@@ -193,6 +197,12 @@ if (!function_exists('copydirs')) {
 }
 
 if (!function_exists('mb_ucfirst')) {
+
+    /**
+     * 将字符串首字符转为大写，其余字符转为小写
+     * @param string $string 原字符串
+     * @return string
+     */
     function mb_ucfirst($string)
     {
         return mb_strtoupper(mb_substr($string, 0, 1)) . mb_strtolower(mb_substr($string, 1));
@@ -250,9 +260,9 @@ if (!function_exists('addtion')) {
         $result = [];
         foreach ($fieldsArr as $k => $v) {
             if ($v['model']) {
-                $model = new $v['model'];
+                $model = new $v['model']();
             } else {
-                // 优先判断使用table的配置
+                // 优先判断使用 table 的配置
                 $model = $v['table'] ? \think\Db::table($v['table']) : \think\Db::name($v['name']);
             }
             $primary = $v['primary'] ?: $model->getPk();
@@ -277,8 +287,8 @@ if (!function_exists('var_export_short')) {
 
     /**
      * 使用短标签打印或返回数组结构
-     * @param mixed   $data
-     * @param boolean $return 是否返回数据
+     * @param mixed $data   待导出数据
+     * @param bool  $return 是否返回数据
      * @return string
      */
     function var_export_short($data, $return = true)
@@ -292,10 +302,11 @@ if (!function_exists('var_export_short')) {
 }
 
 if (!function_exists('letter_avatar')) {
+
     /**
-     * 首字母头像
-     * @param $text
-     * @return string
+     * 生成首字母头像
+     * @param string $text 文本
+     * @return string 头像 data URI
      */
     function letter_avatar($text)
     {
@@ -306,7 +317,7 @@ if (!function_exists('letter_avatar')) {
         list($r, $g, $b) = hsv2rgb($hue / 360, 0.3, 0.9);
 
         $bg = "rgb({$r},{$g},{$b})";
-        $color = "#ffffff";
+        $color = '#ffffff';
         $first = mb_strtoupper(mb_substr($text, 0, 1));
         $src = base64_encode('<svg xmlns="http://www.w3.org/2000/svg" version="1.1" height="100" width="100"><rect fill="' . $bg . '" x="0" y="0" width="100" height="100"></rect><text x="50" y="50" font-size="50" text-copy="fast" fill="' . $color . '" text-anchor="middle" text-rights="admin" dominant-baseline="central">' . $first . '</text></svg>');
         $value = 'data:image/svg+xml;base64,' . $src;
@@ -315,6 +326,14 @@ if (!function_exists('letter_avatar')) {
 }
 
 if (!function_exists('hsv2rgb')) {
+
+    /**
+     * 将 HSV 颜色转换为 RGB 颜色
+     * @param float $h 色相（0-1）
+     * @param float $s 饱和度（0-1）
+     * @param float $v 明度（0-1）
+     * @return array RGB 数组
+     */
     function hsv2rgb($h, $s, $v)
     {
         $r = $g = $b = 0;
@@ -367,6 +386,12 @@ if (!function_exists('hsv2rgb')) {
 }
 
 if (!function_exists('hex2rgb')) {
+
+    /**
+     * 将十六进制颜色转换为 RGB 颜色
+     * @param string $hex 十六进制颜色值，支持 3 位或 6 位
+     * @return array RGB 数组
+     */
     function hex2rgb($hex)
     {
         $hex = ltrim($hex, '#');
@@ -375,28 +400,35 @@ if (!function_exists('hex2rgb')) {
             $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
         }
 
-        list($r, $g, $b) = sscanf($hex, "%02x%02x%02x");
+        list($r, $g, $b) = sscanf($hex, '%02x%02x%02x');
 
         return [$r, $g, $b];
     }
 }
 
 if (!function_exists('check_nav_active')) {
+
     /**
      * 检测会员中心导航是否高亮
+     * @param string $url       导航链接
+     * @param string $classname 高亮样式类名
+     * @return string 命中时返回样式类名，否则返回空字符串
      */
     function check_nav_active($url, $classname = 'active')
     {
         $auth = \app\common\library\Auth::instance();
         $requestUrl = $auth->getRequestUri();
         $url = ltrim((string)$url, '/');
-        return $requestUrl === str_replace(".", "/", $url) ? $classname : '';
+        return $requestUrl === str_replace('.', '/', $url) ? $classname : '';
     }
 }
 
 if (!function_exists('check_cors_request')) {
+
     /**
      * 跨域检测
+     * @return void
+     * @throws HttpResponseException
      */
     function check_cors_request()
     {
@@ -404,8 +436,8 @@ if (!function_exists('check_cors_request')) {
             $info = parse_url($_SERVER['HTTP_ORIGIN']);
             $domainArr = explode(',', config('fastadmin.cors_request_domain'));
             $domainArr[] = request()->host(true);
-            if (in_array("*", $domainArr) || in_array($_SERVER['HTTP_ORIGIN'], $domainArr) || (isset($info['host']) && in_array($info['host'], $domainArr))) {
-                header("Access-Control-Allow-Origin: " . $_SERVER['HTTP_ORIGIN']);
+            if (in_array('*', $domainArr) || in_array($_SERVER['HTTP_ORIGIN'], $domainArr) || (isset($info['host']) && in_array($info['host'], $domainArr))) {
+                header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']);
             } else {
                 $response = Response::create('跨域检测无效', 'html', 403);
                 throw new HttpResponseException($response);
@@ -416,7 +448,7 @@ if (!function_exists('check_cors_request')) {
 
             if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
                 if (isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_METHOD'])) {
-                    header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+                    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
                 }
                 if (isset($_SERVER['HTTP_ACCESS_CONTROL_REQUEST_HEADERS'])) {
                     header("Access-Control-Allow-Headers: {$_SERVER['HTTP_ACCESS_CONTROL_REQUEST_HEADERS']}");
@@ -429,19 +461,25 @@ if (!function_exists('check_cors_request')) {
 }
 
 if (!function_exists('xss_clean')) {
+
     /**
-     * 清理XSS
+     * 清理 XSS
+     * @param mixed $content  待清理内容
+     * @param bool  $is_image 是否按图片处理（保留参数以兼容旧调用）
+     * @return mixed
      */
     function xss_clean($content, $is_image = false)
     {
         return \app\common\library\XssFilter::clean($content);
-        //return \app\common\library\Security::instance()->xss_clean($content, $is_image);
     }
 }
 
 if (!function_exists('url_clean')) {
+
     /**
-     * 清理URL
+     * 清理 URL
+     * @param string $url 待清理 URL
+     * @return string
      */
     function url_clean($url)
     {
@@ -453,9 +491,12 @@ if (!function_exists('url_clean')) {
 }
 
 if (!function_exists('check_ip_allowed')) {
+
     /**
-     * 检测IP是否允许
-     * @param string $ip IP地址
+     * 检测 IP 是否允许
+     * @param string|null $ip IP 地址，为空时取当前请求 IP
+     * @return void
+     * @throws HttpResponseException
      */
     function check_ip_allowed($ip = null)
     {
@@ -478,7 +519,7 @@ if (!function_exists('check_url_allowed')) {
      */
     function check_url_allowed($url = '')
     {
-        //允许的主机列表
+        // 允许的主机列表
         $allowedHostArr = [
             strtolower(request()->host())
         ];
@@ -487,12 +528,12 @@ if (!function_exists('check_url_allowed')) {
             return true;
         }
 
-        //如果是站内相对链接则允许
+        // 如果是站内相对链接则允许
         if (preg_match("/^[\/a-z][a-z0-9][a-z0-9\.\/]+((\?|#).*)?\$/i", $url) && substr($url, 0, 2) !== '//') {
             return true;
         }
 
-        //如果是站外链接则需要判断HOST是否允许
+        // 如果是站外链接则需要判断 HOST 是否允许
         if (preg_match("/((http[s]?:\/\/)+((?>[a-z\-0-9]{2,}\.)+[a-z]{2,8}|((?>([0-9]{1,3}\.)){3}[0-9]{1,3}))(:[0-9]{1,5})?)(?:\s|\/)/i", $url)) {
             $chkHost = parse_url(strtolower($url), PHP_URL_HOST);
             if ($chkHost && in_array($chkHost, $allowedHostArr)) {
@@ -505,11 +546,12 @@ if (!function_exists('check_url_allowed')) {
 }
 
 if (!function_exists('build_suffix_image')) {
+
     /**
      * 生成文件后缀图片
-     * @param string $suffix 后缀
-     * @param null   $background
-     * @return string
+     * @param string      $suffix     文件后缀
+     * @param string|null $background 背景色
+     * @return string SVG 内容
      */
     function build_suffix_image($suffix, $background = null)
     {
@@ -535,9 +577,10 @@ EOT;
 }
 
 if (!function_exists('json_safe_encode')) {
+
     /**
-     * 安全输出JSON数据
-     * @param mixed $data
+     * 安全输出 JSON 数据
+     * @param mixed $data 待输出数据
      * @return string
      */
     function json_safe_encode($data): string
@@ -630,7 +673,9 @@ if (!function_exists('file_url_clean')) {
                 if (strpos($type, '/') !== false) {
                     $parts = explode('/', $type);
                     $ext = end($parts);
-                    if ($ext !== '*') $validExts[] = ltrim($ext, '.');
+                    if ($ext !== '*') {
+                        $validExts[] = ltrim($ext, '.');
+                    }
                 } else {
                     $validExts[] = ltrim($type, '.');
                 }
@@ -644,8 +689,8 @@ if (!function_exists('file_url_clean')) {
         }
 
         // 4. 执行前缀白名单匹配
-        // 规则1: validPrefixes + localPrefix 拼接为完整前缀匹配 (如 https://example.com/uploads/)
-        // 规则2: localPrefix 直接匹配 (如 /uploads/)
+        // 规则1：validPrefixes + localPrefix 拼接为完整前缀匹配 (如 https://example.com/uploads/)
+        // 规则2：localPrefix 直接匹配 (如 /uploads/)
         $isPrefixSafe = false;
         foreach ($validPrefixes as $prefix) {
             $fullPrefix = $prefix . ltrim($localPrefix, '/');
