@@ -1,453 +1,326 @@
 <?php
 
+declare(strict_types=1);
+
 namespace fast;
 
 use ArrayAccess;
+use JsonSerializable;
+use Stringable;
 
 /**
  * 表单元素生成
  * @class   Form
  * @package fast
- * @method static string token() 生成Token
- * @method static string label(string $name, string $value = null, array $options = []) label标签
- * @method static string input($type, $name, string $value = null, array $options = []) 按类型生成文本框
- * @method static string text(string $name, string $value = null, array $options = []) 普通文本框
+ *
+ * @method static string token(string $name = '__token__', string $type = 'md5') 生成Token
+ * @method static string label(string $name, ?string $value = null, array $options = []) label标签
+ * @method static string input(string $type, string $name, ?string $value = null, array $options = []) 按类型生成文本框
+ * @method static string text(string $name, ?string $value = null, array $options = []) 普通文本框
  * @method static string password(string $name, array $options = []) 密码文本框
- * @method static string hidden(string $name, string $value = null, array $options = []) 隐藏文本框
- * @method static string email(string $name, string $value = null, array $options = []) Email文本框
- * @method static string url(string $name, string $value = null, array $options = []) URL文本框
+ * @method static string hidden(string $name, ?string $value = null, array $options = []) 隐藏文本框
+ * @method static string email(string $name, ?string $value = null, array $options = []) Email文本框
+ * @method static string url(string $name, ?string $value = null, array $options = []) URL文本框
  * @method static string file(string $name, array $options = []) 文件上传组件
- * @method static string textarea(string $name, string $value = null, array $options = []) 多行文本框
- * @method static string editor(string $name, string $value = null, array $options = []) 富文本编辑器
- * @method static string select(string $name, array $list = [], string $selected = null, array $options = []) 下拉列表组件
- * @method static string selects(string $name, array $list = [], string $selected = null, array $options = []) 下拉列表组件(多选)
- * @method static string selectpicker(string $name, array $list = [], string $selected = null, array $options = []) 下拉列表组件(友好)
- * @method static string selectpickers(string $name, array $list = [], string $selected = null, array $options = []) 下拉列表组件(友好)(多选)
- * @method static string selectpage(string $name, string $value, string $url, string $field = null, string $primaryKey = null, array $options = []) 动态下拉列表组件
- * @method static string selectpages(string $name, string $value, string $url, string $field = null, string $primaryKey = null, array $options = []) 动态下拉列表组件(多选)
- * @method static string citypicker(string $name, string $value, array $options = []) 城市选择组件
- * @method static string switcher(string $name, string $value, array $options = []) 切换组件
- * @method static string datepicker(string $name, string $value, array $options = []) 日期选择组件
- * @method static string timepicker(string $name, string $value, array $options = []) 时间选择组件
- * @method static string datetimepicker(string $name, string $value, array $options = []) 日期时间选择组件
+ * @method static string textarea(string $name, ?string $value = null, array $options = []) 多行文本框
+ * @method static string editor(string $name, ?string $value = null, array $options = []) 富文本编辑器
+ * @method static string select(string $name, array $list = [], mixed $selected = null, array $options = []) 下拉列表组件
+ * @method static string selects(string $name, array $list = [], mixed $selected = null, array $options = []) 下拉列表组件(多选)
+ * @method static string selectpicker(string $name, array $list = [], mixed $selected = null, array $options = []) 下拉列表组件(友好)
+ * @method static string selectpickers(string $name, array $list = [], mixed $selected = null, array $options = []) 下拉列表组件(友好)(多选)
+ * @method static string selectpage(string $name, mixed $value, string $url, ?string $field = null, ?string $primaryKey = null, array $options = []) 动态下拉列表组件
+ * @method static string selectpages(string $name, mixed $value, string $url, ?string $field = null, ?string $primaryKey = null, array $options = []) 动态下拉列表组件(多选)
+ * @method static string citypicker(string $name, mixed $value, array $options = []) 城市选择组件
+ * @method static string switcher(string $name, mixed $value, array $options = []) 切换组件
+ * @method static string datepicker(string $name, mixed $value, array $options = []) 日期选择组件
+ * @method static string timepicker(string $name, mixed $value, array $options = []) 时间选择组件
+ * @method static string datetimepicker(string $name, mixed $value, array $options = []) 日期时间选择组件
  * @method static string daterange(string $name, string $value, array $options = []) 日期区间组件
  * @method static string timerange(string $name, string $value, array $options = []) 时间区间组件
  * @method static string datetimerange(string $name, string $value, array $options = []) 日期时间区间组件
- * @method static string fieldlist(string $name, string $value, string $title = null, string $template = null, array $options = []) 字段列表组件
+ * @method static string fieldlist(string $name, mixed $value, mixed $title = null, ?string $template = null, array $options = []) 字段列表组件
  * @method static string cxselect(string $url, array $names = [], array $values = [], array $options = []) 联动组件
- * @method static string selectRange(string $name, string $begin, string $end, string $selected = null, array $options = []) 选择数字区间
- * @method static string selectYear(string $name, string $begin, string $end, string $selected = null, array $options = []) 选择年
- * @method static string selectMonth(string $name, string $selected = null, array $options = [], string $format = '%m') 选择月
- * @method static string checkbox(string $name, string $value = '1', string $checked = null, array $options = []) 单个复选框
- * @method static string checkboxs(string $name, array $list = [], string $checked = null, array $options = []) 一组复选框
- * @method static string radio(string $name, string $value = null, string $checked = null, array $options = [])) 单个单选框
- * @method static string radios(string $name, array $list = [], string $checked = null, array $options = [])) 一组单选框
- * @method static string image(string $name = null, string $value = null, array $inputAttr = [], array $uploadAttr = [], array $chooseAttr = [], array $previewAttr = []) 上传图片组件
- * @method static string images(string $name = null, string $value = null, array $inputAttr = [], array $uploadAttr = [], array $chooseAttr = [], array $previewAttr = []) 上传图片组件(多图)）
- * @method static string upload(string $name = null, string $value = null, array $inputAttr = [], array $uploadAttr = [], array $chooseAttr = [], array $previewAttr = []) 上传文件组件
- * @method static string uploads(string $name = null, string $value = null, array $inputAttr = [], array $uploadAttr = [], array $chooseAttr = [], array $previewAttr = []) 上传文件组件(多文件)）
- * @method static string button(string $value = null, array $options = []) 表单button
+ * @method static string selectRange(string $name, int|string $begin, int|string $end, mixed $selected = null, array $options = []) 选择数字区间
+ * @method static string selectYear(string $name, int|string $begin, int|string $end, mixed $selected = null, array $options = []) 选择年
+ * @method static string selectMonth(string $name, mixed $selected = null, array $options = [], string $format = '%m') 选择月
+ * @method static string checkbox(string $name, mixed $value = '1', ?bool $checked = null, array $options = []) 单个复选框
+ * @method static string checkboxs(string $name, array $list = [], mixed $checked = null, array $options = []) 一组复选框
+ * @method static string radio(string $name, mixed $value = null, ?bool $checked = null, array $options = []) 单个单选框
+ * @method static string radios(string $name, array $list = [], mixed $checked = null, array $options = []) 一组单选框
+ * @method static string image(?string $name = null, ?string $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []) 上传图片组件
+ * @method static string images(?string $name = null, ?string $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []) 上传图片组件(多图)
+ * @method static string upload(?string $name = null, ?string $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []) 上传文件组件
+ * @method static string uploads(?string $name = null, ?string $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []) 上传文件组件(多文件)
+ * @method static string button(?string $value = null, array $options = []) 表单button
  */
 class Form
 {
-
     /**
-     * @param $name
-     * @param $arguments
-     * @return FormBuilder
+     * 静态魔术转发
      */
-    public static function __callStatic($name, $arguments)
+    public static function __callStatic(string $name, array $arguments): mixed
     {
-        return call_user_func_array([FormBuilder::instance(), $name], $arguments);
+        return FormBuilder::instance()->{$name}(...$arguments);
     }
 }
 
 /**
- *
- * 表单元素生成
- * @from https://github.com/illuminate/html
- * @package fast
+ * 表单元素生成器
  */
 class FormBuilder
 {
+    protected array $csrfToken = ['name' => '__token__'];
+    protected array $labels = [];
+    protected array $skipValueTypes = ['file', 'password', 'checkbox', 'radio'];
+    protected bool $escapeHtml = true;
 
-    /**
-     * Token
-     *
-     * @var string
-     */
-    protected $csrfToken = array('name' => '__token__');
-
-    /**
-     * 已创建的标签名称
-     *
-     * @var array
-     */
-    protected $labels = [];
-
-    /**
-     * 跳过的填充value值的类型
-     *
-     * @var array
-     */
-    protected $skipValueTypes = array('file', 'password', 'checkbox', 'radio');
-
-    /**
-     * 转义HTML
-     * @var boolean
-     */
-    protected $escapeHtml = true;
-    protected static $instance;
+    protected static ?self $instance = null;
 
     /**
      * 获取单例
-     * @param array $options
-     * @return static
      */
-    public static function instance($options = [])
+    public static function instance(array $options = []): static
     {
-        if (is_null(self::$instance)) {
-            self::$instance = new static($options);
-        }
+        return static::$instance ??= new static($options);
+    }
 
-        return self::$instance;
+    public function __construct(array $options = [])
+    {
+        // 可预留初始化配置
     }
 
     /**
-     * 设置是否转义
-     * @param boolean $escape
+     * 设置是否全局转义
      */
-    public function setEscapeHtml($escape)
+    public function setEscapeHtml(bool $escape): self
     {
         $this->escapeHtml = $escape;
+        return $this;
     }
 
     /**
-     * 获取转义编码后的值
-     * @param string $value
-     * @return string
+     * 安全转义HTML值
      */
-    public function escape($value)
+    public function escape(mixed $value): string
     {
+        if (is_array($value) || $value instanceof JsonSerializable) {
+            $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif ($value instanceof Stringable) {
+            $value = (string)$value;
+        } elseif ($value === null) {
+            $value = '';
+        }
+
         if (!$this->escapeHtml) {
-            return $value;
+            return (string)$value;
         }
-        if (is_array($value)) {
-            $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false);
+    }
+
+    /**
+     * 辅助工具：安全追加 class，避免重复与臃肿的 stripos 嵌套
+     */
+    protected function addClass(array &$options, string ...$classes): void
+    {
+        $currentClasses = array_filter(explode(' ', (string)($options['class'] ?? '')));
+        foreach ($classes as $classStr) {
+            foreach (explode(' ', $classStr) as $c) {
+                if ($c !== '' && !in_array($c, $currentClasses, true)) {
+                    $currentClasses[] = $c;
+                }
+            }
         }
-        return htmlspecialchars($value, ENT_QUOTES, 'UTF-8', false);
+        $options['class'] = implode(' ', $currentClasses);
+    }
+
+    /**
+     * 辅助工具：去除特殊字符以生成合规的 DOM ID/Key
+     */
+    protected function cleanDomName(?string $name): string
+    {
+        return str_replace(['[', ']', '.'], '', (string)$name);
+    }
+
+    /**
+     * 国际化多语言翻译包装 (防止在非TP环境下直接报错)
+     */
+    protected function trans(string $text): string
+    {
+        return function_exists('__') ? (string)__($text) : $text;
     }
 
     /**
      * 生成Token
-     *
-     * @param string $name
-     * @param string $type
-     * @return string
      */
-    public function token($name = '__token__', $type = 'md5')
+    public function token(string $name = '__token__', string $type = 'md5'): string
     {
-        if (function_exists('token')) {
-            return token($name, $type);
-        }
-
-        return '';
+        return function_exists('token') ? (string)token($name, $type) : '';
     }
 
     /**
      * 生成Label标签
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
      */
-    public function label($name, $value = null, $options = [])
+    public function label(string $name, mixed $value = null, array $options = []): string
     {
         $this->labels[] = $name;
+        $raw = $options['raw'] ?? false;
+        unset($options['raw']);
 
-        $options = $this->attributes($options);
-        $value = $this->escape($this->formatLabel($name, $value));
+        $optionsHtml = $this->attributes($options);
+        $content = $raw ? (string)($value ?? '') : $this->escape($this->formatLabel($name, $value));
+        $nameAttr = $this->escape($name);
 
-        return '<label for="' . $name . '"' . $options . '>' . $value . '</label>';
+        return '<label for="' . $nameAttr . '"' . $optionsHtml . '>' . $content . '</label>';
     }
 
-    /**
-     * Format the label value.
-     *
-     * @param string      $name
-     * @param string|null $value
-     * @return string
-     */
-    protected function formatLabel($name, $value)
+    protected function formatLabel(string $name, mixed $value): string
     {
-        return $value ?: ucwords(str_replace('_', ' ', (string)$name));
+        return (string)($value ?: ucwords(str_replace('_', ' ', $name)));
     }
 
     /**
      * 生成文本框(按类型)
-     *
-     * @param string $type
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
      */
-    public function input($type, $name, $value = null, $options = [])
+    public function input(string $type, string $name, mixed $value = null, array $options = []): string
     {
-        if (!isset($options['name'])) {
-            $options['name'] = $name;
-        }
-
+        $options['name'] ??= $name;
         $id = $this->getIdAttribute($name, $options);
 
-        if (!in_array($type, $this->skipValueTypes)) {
+        if (!in_array($type, $this->skipValueTypes, true)) {
             $value = $this->getValueAttribute($name, $value);
-            $options['class'] = isset($options['class']) ? $options['class'] . (stripos($options['class'], 'form-control') !== false ? '' : ' form-control') : 'form-control';
+            $this->addClass($options, 'form-control');
         }
-        $value = $this->escape($value);
 
-        $merge = compact('type', 'value', 'id');
-        $options = array_merge($options, $merge);
+        $options['value'] = $this->escape($value);
+        $options['type'] = $type;
+        $options['id'] = $id;
 
         return '<input' . $this->attributes($options) . '>';
     }
 
-    /**
-     * 生成普通文本框
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function text($name, $value = null, $options = [])
+    public function text(string $name, mixed $value = null, array $options = []): string
     {
         return $this->input('text', $name, $value, $options);
     }
 
-    /**
-     * 生成密码文本框
-     *
-     * @param string $name
-     * @param array  $options
-     * @return string
-     */
-    public function password($name, $options = [])
+    public function password(string $name, array $options = []): string
     {
         return $this->input('password', $name, '', $options);
     }
 
-    /**
-     * 生成隐藏文本框
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function hidden($name, $value = null, $options = [])
+    public function hidden(string $name, mixed $value = null, array $options = []): string
     {
         return $this->input('hidden', $name, $value, $options);
     }
 
-    /**
-     * 生成Email文本框
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function email($name, $value = null, $options = [])
+    public function email(string $name, mixed $value = null, array $options = []): string
     {
         return $this->input('email', $name, $value, $options);
     }
 
-    /**
-     * 生成URL文本框
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function url($name, $value = null, $options = [])
+    public function url(string $name, mixed $value = null, array $options = []): string
     {
         return $this->input('url', $name, $value, $options);
     }
 
-    /**
-     * 生成上传文件组件
-     *
-     * @param string $name
-     * @param array  $options
-     * @return string
-     */
-    public function file($name, $options = [])
+    public function file(string $name, array $options = []): string
     {
         return $this->input('file', $name, null, $options);
     }
 
     /**
      * 生成多行文本框
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
      */
-    public function textarea($name, $value = null, $options = [])
+    public function textarea(string $name, mixed $value = null, array $options = []): string
     {
-        if (!isset($options['name'])) {
-            $options['name'] = $name;
-        }
-
+        $options['name'] ??= $name;
         $options = $this->setTextAreaSize($options);
         $options['id'] = $this->getIdAttribute($name, $options);
-        $value = (string)$this->getValueAttribute($name, $value);
 
+        $value = (string)$this->getValueAttribute($name, $value);
         unset($options['size']);
 
-        $options['class'] = isset($options['class']) ? $options['class'] . (stripos($options['class'], 'form-control') !== false ? '' : ' form-control') : 'form-control';
-        $options = $this->attributes($options);
+        $this->addClass($options, 'form-control');
+        $attrHtml = $this->attributes($options);
 
-        return '<textarea' . $options . '>' . $this->escape($value) . '</textarea>';
+        return '<textarea' . $attrHtml . '>' . $this->escape($value) . '</textarea>';
     }
 
-    /**
-     * 生成富文本编辑器
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function editor($name, $value = null, $options = [])
+    public function editor(string $name, mixed $value = null, array $options = []): string
     {
-        $options['class'] = isset($options['class']) ? $options['class'] . ' editor' : 'editor';
+        $this->addClass($options, 'editor');
         return $this->textarea($name, $value, $options);
     }
 
-    /**
-     * 设置默认的文本框行列数
-     *
-     * @param array $options
-     * @return array
-     */
-    protected function setTextAreaSize($options)
+    protected function setTextAreaSize(array $options): array
     {
         if (isset($options['size'])) {
             return $this->setQuickTextAreaSize($options);
         }
-
-        $cols = array_get($options, 'cols', 50);
-        $rows = array_get($options, 'rows', 5);
-
-        return array_merge($options, compact('cols', 'rows'));
+        $options['cols'] ??= 50;
+        $options['rows'] ??= 5;
+        return $options;
     }
 
-    /**
-     * 根据size设置行数和列数
-     *
-     * @param array $options
-     * @return array
-     */
-    protected function setQuickTextAreaSize($options)
+    protected function setQuickTextAreaSize(array $options): array
     {
-        $segments = explode('x', $options['size']);
-        return array_merge($options, array('cols' => $segments[0], 'rows' => $segments[1]));
+        $segments = explode('x', (string)$options['size']);
+        return array_merge($options, [
+            'cols' => ($segments[0] !== '') ? $segments[0] : 50,
+            'rows' => ($segments[1] ?? '') !== '' ? $segments[1] : 5,
+        ]);
     }
 
     /**
      * 生成滑块
-     *
-     * @param string $name
-     * @param string $min
-     * @param string $max
-     * @param string $step
-     * @param string $value
-     * @param array  $options
-     * @return string
      */
-    public function slider($name, $min, $max, $step, $value = null, $options = [])
+    public function slider(string $name, int|float|string $min, int|float|string $max, int|float|string $step, mixed $value = null, array $options = []): string
     {
-        $options = array_merge($options, ['data-slider-min' => $min, 'data-slider-max' => $max, 'data-slider-step' => $step, 'data-slider-value' => $value ? $value : '']);
-        $options['class'] = isset($options['class']) ? $options['class'] . (stripos($options['class'], 'form-control') !== false ? '' : ' slider form-control') : 'slider form-control';
-        return $this->input('text', $name, $value, $options);
+        $options = array_merge($options, [
+            'data-slider-min'   => $min,
+            'data-slider-max'   => $max,
+            'data-slider-step'  => $step,
+            'data-slider-value' => (string)($value ?? ''),
+        ]);
+        $this->addClass($options, 'slider form-control');
+        return $this->input('text', $name, $value !== null ? (string)$value : null, $options);
     }
 
     /**
      * 生成下拉列表框
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $selected
-     * @param array  $options
-     * @return string
      */
-    public function select($name, $list = [], $selected = null, $options = [])
+    public function select(string $name, array $list = [], mixed $selected = null, array $options = []): string
     {
         $selected = $this->getValueAttribute($name, $selected);
-
         $options['id'] = $this->getIdAttribute($name, $options);
-
-        if (!isset($options['name'])) {
-            $options['name'] = $name;
-        }
+        $options['name'] ??= $name;
 
         $html = [];
         foreach ($list as $value => $display) {
-            $html[] = $this->getSelectOption($display, $value, $selected);
+            $html[] = $this->getSelectOption($display, (string)$value, $selected);
         }
-        $options['class'] = isset($options['class']) ? $options['class'] . (stripos($options['class'], 'form-control') !== false ? '' : ' form-control') : 'form-control';
 
-        $options = $this->attributes($options);
-        $list = implode('', $html);
+        $this->addClass($options, 'form-control');
+        $attrHtml = $this->attributes($options);
+        $optionsHtml = implode('', $html);
 
-        return "<select{$options}>{$list}</select>";
+        return "<select{$attrHtml}>{$optionsHtml}</select>";
     }
 
-    /**
-     * 下拉列表(多选)
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $selected
-     * @param array  $options
-     * @return string
-     */
-    public function selects($name, $list = [], $selected = null, $options = [])
+    public function selects(string $name, array $list = [], mixed $selected = null, array $options = []): string
     {
         $options[] = 'multiple';
         return $this->select($name, $list, $selected, $options);
     }
 
-    /**
-     * 下拉列表(友好)
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $selected
-     * @param array  $options
-     * @return string
-     */
-    public function selectpicker($name, $list = [], $selected = null, $options = [])
+    public function selectpicker(string $name, array $list = [], mixed $selected = null, array $options = []): string
     {
-        $options['class'] = isset($options['class']) ? $options['class'] . ' selectpicker' : 'selectpicker';
+        $this->addClass($options, 'selectpicker');
         return $this->select($name, $list, $selected, $options);
     }
 
-    /**
-     * 下拉列表(友好)(多选)
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $selected
-     * @param array  $options
-     * @return string
-     */
-    public function selectpickers($name, $list = [], $selected = null, $options = [])
+    public function selectpickers(string $name, array $list = [], mixed $selected = null, array $options = []): string
     {
         $options[] = 'multiple';
         return $this->selectpicker($name, $list, $selected, $options);
@@ -455,747 +328,462 @@ class FormBuilder
 
     /**
      * 生成动态下拉列表
-     *
-     * @param string $name       名称
-     * @param mixed  $value
-     * @param string $url        数据源地址
-     * @param string $field      显示的字段名称,默认为name
-     * @param string $primaryKey 主键,数据库中保存的值,默认为id
-     * @param array  $options
-     * @return string
      */
-    public function selectpage($name, $value, $url, $field = null, $primaryKey = null, $options = [])
+    public function selectpage(string $name, mixed $value, string $url, ?string $field = null, ?string $primaryKey = null, array $options = []): string
     {
-        $options = array_merge($options, ['data-source' => $url, 'data-field' => $field ? $field : 'name', 'data-primary-key' => $primaryKey ? $primaryKey : 'id']);
-        $options['class'] = isset($options['class']) ? $options['class'] . ' selectpage' : 'selectpage';
-        return $this->text($name, $value, $options);
+        $options = array_merge($options, [
+            'data-source'      => $url,
+            'data-field'       => $field ?: 'name',
+            'data-primary-key' => $primaryKey ?: 'id',
+        ]);
+        $this->addClass($options, 'selectpage');
+        return $this->text($name, (string)$value, $options);
     }
 
-
-    /**
-     * 生成动态下拉列表(复选)
-     *
-     * @param string $name       名称
-     * @param mixed  $value
-     * @param string $url        数据源地址
-     * @param string $field      显示的字段名称,默认为name
-     * @param string $primaryKey 主键,数据库中保存的值,默认为id
-     * @param array  $options
-     * @return string
-     */
-    public function selectpages($name, $value, $url, $field = null, $primaryKey = null, $options = [])
+    public function selectpages(string $name, mixed $value, string $url, ?string $field = null, ?string $primaryKey = null, array $options = []): string
     {
-        $options['data-multiple'] = "true";
+        $options['data-multiple'] = 'true';
         return $this->selectpage($name, $value, $url, $field, $primaryKey, $options);
     }
 
     /**
      * 生成城市选择框
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $options
-     * @return string
      */
-    public function citypicker($name, $value, $options = [])
+    public function citypicker(string $name, mixed $value, array $options = []): string
     {
         $options['data-toggle'] = 'city-picker';
-        return "<div class='control-relative'>" . $this->text($name, $value, $options) . "</div>";
+        return "<div class='control-relative'>" . $this->text($name, (string)$value, $options) . '</div>';
     }
 
     /**
-     * 生成switch组件
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $options
-     * @return string
+     * 生成 switch 开关组件
      */
-    public function switcher($name, $value, $options = [])
+    public function switcher(string $name, mixed $value, array $options = []): string
     {
-        $domname = str_replace(['[', ']', '.'], '', $name);
-        $btn = $this->hidden($name, $value, ['id' => "c-{$domname}"]);
-        $yes = 1;
-        $no = 0;
-        if (isset($options['yes']) && isset($options['no'])) {
-            $yes = $options['yes'];
-            $no = $options['no'];
-        }
-        $disabled = (isset($options['disabled']) && $options['disabled']) || in_array('disabled', $options) ? "disabled" : '';
-        $color = $options['color'] ?? 'success';
+        $domname = $this->cleanDomName($name);
+        $domnameAttr = $this->escape($domname);
+        $btn = $this->hidden($name, (string)$value, ['id' => "c-{$domname}"]);
+
+        $yes = (string)($options['yes'] ?? 1);
+        $no  = (string)($options['no'] ?? 0);
+
+        $disabled = !empty($options['disabled']) || in_array('disabled', $options, true) ? 'disabled' : '';
+        $color = $this->escape($options['color'] ?? 'success');
+
         unset($options['yes'], $options['no'], $options['color'], $options['disabled']);
+
         $attr = $this->attributes($options);
-        if (in_array($value, [(string)$yes, (string)$no])) {
-            $grayclass = $yes == $value ? "" : "fa-flip-horizontal text-gray";
-            $innerElement = "<i class=\"fa fa-toggle-on text-{$color} {$grayclass} fa-2x\"></i>";
+        $yesAttr = $this->escape($yes);
+        $noAttr = $this->escape($no);
+        $valStr = (string)$value;
+
+        if (in_array($valStr, [$yes, $no], true)) {
+            $grayClass = ($valStr === $yes) ? '' : 'fa-flip-horizontal text-gray';
+            $innerElement = "<i class=\"fa fa-toggle-on text-{$color} {$grayClass} fa-2x\"></i>";
         } else {
-            $title = __('Status unknown, please manually change the status');
-            $innerElement = <<<EOD
-                <span class="switcher-unknown-val" data-toggle="tooltip" title="{$title}"><i class="fa fa-question-circle text-warning"></i></span>
-EOD;
+            $title = $this->escape($this->trans('Status unknown, please manually change the status'));
+            $innerElement = "<span class=\"switcher-unknown-val\" data-toggle=\"tooltip\" title=\"{$title}\"><i class=\"fa fa-question-circle text-warning\"></i></span>";
         }
-        $html = <<<EOD
+
+        return <<<HTML
 {$btn}
-<a href="javascript:;" data-toggle="switcher" class="btn-switcher {$disabled}" data-input-id="c-{$domname}" data-yes="{$yes}" data-no="{$no}" {$attr}>{$innerElement}</a>
-EOD;
-        return $html;
+<a href="javascript:;" data-toggle="switcher" class="btn-switcher {$disabled}" data-input-id="c-{$domnameAttr}" data-yes="{$yesAttr}" data-no="{$noAttr}" {$attr}>{$innerElement}</a>
+HTML;
     }
 
-    /**
-     * 日期选择器
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $options
-     * @return string
-     */
-    public function datepicker($name, $value, $options = [])
+    public function datepicker(string $name, mixed $value, array $options = []): string
     {
-        $defaults = [
-            'data-date-format' => "YYYY-MM-DD",
-        ];
-        $options = array_merge($defaults, $options);
-        $value = is_numeric($value) ? date("Y-m-d", $value) : $value;
+        $options = array_merge(['data-date-format' => 'YYYY-MM-DD'], $options);
+        $value = is_numeric($value) ? date('Y-m-d', (int)$value) : $value;
         return $this->datetimepicker($name, $value, $options);
     }
 
-    /**
-     * 时间选择器
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $options
-     * @return string
-     */
-    public function timepicker($name, $value, $options = [])
+    public function timepicker(string $name, mixed $value, array $options = []): string
     {
-        $defaults = [
-            'data-date-format' => "HH:mm:ss",
-        ];
-        $options = array_merge($defaults, $options);
-        $value = is_numeric($value) ? date("H:i:s", $value) : $value;
+        $options = array_merge(['data-date-format' => 'HH:mm:ss'], $options);
+        $value = is_numeric($value) ? date('H:i:s', (int)$value) : $value;
         return $this->datetimepicker($name, $value, $options);
     }
 
-    /**
-     * 日期时间选择器
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $options
-     * @return string
-     */
-    public function datetimepicker($name, $value, $options = [])
+    public function datetimepicker(string $name, mixed $value, array $options = []): string
     {
         $defaults = [
-            'data-date-format'      => "YYYY-MM-DD HH:mm:ss",
-            // 兼容旧的用法
-            'data-use-current'      => "true",
-            'data-date-use-current' => "true",
+            'data-date-format'      => 'YYYY-MM-DD HH:mm:ss',
+            'data-use-current'      => 'true',
+            'data-date-use-current' => 'true',
         ];
-        $value = is_numeric($value) ? date("Y-m-d H:i:s", $value) : $value;
+        $value = is_numeric($value) ? date('Y-m-d H:i:s', (int)$value) : (string)$value;
         $options = array_merge($defaults, $options);
-        $options['class'] = isset($options['class']) ? $options['class'] . ' datetimepicker' : 'datetimepicker';
+        $this->addClass($options, 'datetimepicker');
         return $this->text($name, $value, $options);
     }
 
-    /**
-     * 日期区间
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function daterange($name, $value, $options = [])
+    public function daterange(string $name, mixed $value, array $options = []): string
     {
-        $defaults = [
-            'data-locale' => [
-                'format' => 'YYYY-MM-DD'
-            ]
-        ];
-        $options = array_merge($defaults, $options);
-        return $this->datetimerange($name, $value, $options);
+        $defaults = ['data-locale' => ['format' => 'YYYY-MM-DD']];
+        return $this->datetimerange($name, $value, array_merge($defaults, $options));
     }
 
-    /**
-     * 时间区间
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function timerange($name, $value, $options = [])
+    public function timerange(string $name, mixed $value, array $options = []): string
     {
         $defaults = [
-            'data-locale'                  => [
-                'format' => 'HH:mm:ss'
-            ],
+            'data-locale'                  => ['format' => 'HH:mm:ss'],
             'data-ranges'                  => [],
-            'data-show-custom-range-label' => "false",
-            'data-time-picker'             => "true",
+            'data-show-custom-range-label' => 'false',
+            'data-time-picker'             => 'true',
         ];
-        $options = array_merge($defaults, $options);
-        return $this->datetimerange($name, $value, $options);
+        return $this->datetimerange($name, $value, array_merge($defaults, $options));
     }
 
-    /**
-     * 日期时间区间
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function datetimerange($name, $value, $options = [])
+    public function datetimerange(string $name, mixed $value, array $options = []): string
     {
-        $defaults = [
-            'data-locale' => [
-                'format' => 'YYYY-MM-DD HH:mm:ss'
-            ]
-        ];
+        $defaults = ['data-locale' => ['format' => 'YYYY-MM-DD HH:mm:ss']];
         $options = array_merge($defaults, $options);
-        $options['class'] = isset($options['class']) ? $options['class'] . ' datetimerange' : 'datetimerange';
+        $this->addClass($options, 'datetimerange');
         return $this->text($name, $value, $options);
     }
 
     /**
      * 生成字段列表组件
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param array  $title
-     * @param string $template
-     * @param array  $options
-     * @return string
      */
-    public function fieldlist($name, $value, $title = null, $template = null, $options = [])
+    public function fieldlist(string $name, mixed $value, mixed $title = null, ?string $template = null, array $options = []): string
     {
-        $append = __('Append');
-        $template = $template ? 'data-template="' . $template . '"' : '';
+        $append = $this->escape($this->trans('Append'));
+        $templateAttr = $template ? ' data-template="' . $this->escape($template) . '"' : '';
         $attributes = $this->attributes($options);
-        if (is_null($title)) {
-            $title = [__('Key'), __('Value')];
-        }
-        $ins = implode("\n", array_map(function ($value) {
-            return "<ins>{$value}</ins>";
-        }, $title));
-        $value = is_array($value) ? json_encode($value) : $value;
-        $value = $this->escape($value);
-        $html = <<<EOD
-<dl class="fieldlist" data-name="{$name}" {$template} {$attributes}>
-    <dd>
-        {$ins}
-    </dd>
+
+        $title = $title ?? [$this->trans('Key'), $this->trans('Value')];
+        $ins = implode("\n", array_map(fn ($v) => '<ins>' . $this->escape($v) . '</ins>', (array)$title));
+
+        $valStr = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : (string)$value;
+        $valEscaped = $this->escape($valStr);
+        $nameAttr = $this->escape($name);
+
+        return <<<HTML
+<dl class="fieldlist" data-name="{$nameAttr}"{$templateAttr} {$attributes}>
+    <dd>{$ins}</dd>
     <dd><a href="javascript:;" class="btn btn-sm btn-success btn-append"><i class="fa fa-plus"></i> {$append}</a></dd>
-    <textarea name="{$name}" class="form-control hide" cols="30" rows="5">{$value}</textarea>
+    <textarea name="{$nameAttr}" class="form-control hide" cols="30" rows="5">{$valEscaped}</textarea>
 </dl>
-EOD;
-        return $html;
+HTML;
     }
 
     /**
      * 生成联动下拉列表
-     *
-     * @param string $url     联动获取数据源的URL地址
-     * @param array  $names   联动字段名称
-     * @param array  $values  联动字段默认选中的值
-     * @param array  $options 扩展属性
-     * @return string
      */
-    public function cxselect($url, $names = [], $values = [], $options = [])
+    public function cxselect(string $url, array $names = [], array $values = [], array $options = []): string
     {
         $classes = [];
         $cxselect = [];
         $attributes = $this->attributes($options);
-        foreach ($names as $index => $value) {
-            $level = $index + 1;
+
+        foreach (array_values((array)$names) as $index => $name) {
+            $level = count($classes) + 1;
             $class = "cxselect-{$level}";
             $classes[] = $class;
-            $selectValue = $values[$value] ?? ($values[$index] ?? '');
+
+            $selectValue = $values[$name] ?? ($values[$index] ?? '');
             $selectValue = $this->escape($selectValue);
+            $fieldName = $this->escape($name);
+            $separator = str_contains($url, '?') ? '&' : '?';
+            $dataUrl = $this->escape($url . $separator . 'level=' . $level . '&name=' . rawurlencode((string)$name));
 
-            $cxselect[] = <<<EOD
-<select class="{$class} form-control" name="{$value}" data-value="{$selectValue}" data-url="{$url}?level={$level}&name={$value}" {$attributes}></select>
-EOD;
+            $cxselect[] = "<select class=\"{$class} form-control\" name=\"{$fieldName}\" data-value=\"{$selectValue}\" data-url=\"{$dataUrl}\" {$attributes}></select>";
         }
-        $cxselect = implode("\n", $cxselect);
+
+        $cxselectHtml = implode("\n", $cxselect);
         $selects = implode(',', $classes);
-        $html = <<<EOD
+
+        return <<<HTML
 <div class="form-inline" data-toggle="cxselect" data-selects="{$selects}">
-{$cxselect}
+{$cxselectHtml}
 </div>
-EOD;
-        return $html;
+HTML;
     }
 
-    /**
-     * 创建一个下拉列表选择区间组件
-     *
-     * @param string $name
-     * @param string $begin
-     * @param string $end
-     * @param string $selected
-     * @param array  $options
-     * @return string
-     */
-    public function selectRange($name, $begin, $end, $selected = null, $options = [])
+    public function selectRange(string $name, int|string $begin, int|string $end, mixed $selected = null, array $options = []): string
     {
-        $range = array_combine($range = range($begin, $end), $range);
-        return $this->select($name, $range, $selected, $options);
+        $range = range($begin, $end);
+        return $this->select($name, array_combine($range, $range), $selected, $options);
     }
 
-    /**
-     * 生成选择年组件
-     *
-     * @param string $name
-     * @param string $begin
-     * @param string $end
-     * @param string $selected
-     * @param array  $options
-     * @return string
-     */
-    public function selectYear($name, $begin, $end, $selected, $options)
+    public function selectYear(string $name, int|string $begin, int|string $end, mixed $selected = null, array $options = []): string
     {
-        return call_user_func_array(array($this, 'selectRange'), func_get_args());
+        return $this->selectRange($name, $begin, $end, $selected, $options);
     }
 
-    /**
-     * 生成选择月组件
-     *
-     * @param string $name
-     * @param string $selected
-     * @param array  $options
-     * @param string $format
-     * @return string
-     */
-    public function selectMonth($name, $selected = null, $options = [], $format = '%m')
+    public function selectMonth(string $name, mixed $selected = null, array $options = [], string $format = '%m'): string
     {
         $months = [];
-
+        $year = (int)date('Y');
+        $map = [
+            '%Y' => 'Y', '%y' => 'y', '%m' => 'm', '%d' => 'd', '%e' => 'j',
+            '%H' => 'H', '%I' => 'h', '%M' => 'i', '%S' => 's', '%p' => 'A',
+            '%B' => 'F', '%b' => 'M', '%A' => 'l', '%a' => 'D', '%w' => 'w',
+            '%u' => 'N', '%j' => 'z', '%%' => '%',
+        ];
+        $phpFormat = strtr($format, $map);
         foreach (range(1, 12) as $month) {
-            $months[$month] = strftime($format, mktime(0, 0, 0, $month, 1));
+            $months[$month] = date($phpFormat, mktime(0, 0, 0, $month, 1, $year));
         }
-
         return $this->select($name, $months, $selected, $options);
     }
 
-    /**
-     * 根据传递的值生成option
-     *
-     * @param string $display
-     * @param string $value
-     * @param string $selected
-     * @return string
-     */
-    public function getSelectOption($display, $value, $selected)
+    public function getSelectOption(mixed $display, string $value, mixed $selected): string
     {
         if (is_array($display)) {
             return $this->optionGroup($display, $value, $selected);
         }
-
-        return $this->option($display, $value, $selected);
+        return $this->option((string)$display, $value, $selected);
     }
 
-    /**
-     * 生成optionGroup
-     *
-     * @param array  $list
-     * @param string $label
-     * @param string $selected
-     * @return string
-     */
-    protected function optionGroup($list, $label, $selected)
+    protected function optionGroup(array $list, string $label, mixed $selected): string
     {
         $html = [];
-
         foreach ($list as $value => $display) {
-            $html[] = $this->option($display, $value, $selected);
+            $html[] = $this->option((string)$display, (string)$value, $selected);
         }
-
         return '<optgroup label="' . $this->escape($label) . '">' . implode('', $html) . '</optgroup>';
     }
 
-    /**
-     * 生成option选项
-     *
-     * @param string $display
-     * @param string $value
-     * @param string $selected
-     * @return string
-     */
-    protected function option($display, $value, $selected)
+    protected function option(string $display, string $value, mixed $selected): string
     {
-        $selected = $this->getSelectedValue($value, $selected);
-
-        $options = array('value' => $this->escape($value), 'selected' => $selected);
-
+        $options = [
+            'value'    => $this->escape($value),
+            'selected' => $this->getSelectedValue($value, $selected),
+        ];
         return '<option' . $this->attributes($options) . '>' . $this->escape($display) . '</option>';
     }
 
-    /**
-     * 检测value是否选中
-     *
-     * @param string $value
-     * @param string $selected
-     * @return string
-     */
-    protected function getSelectedValue($value, $selected)
+    protected function getSelectedValue(string $value, mixed $selected): ?string
     {
         if (is_array($selected)) {
-            return in_array($value, $selected) ? 'selected' : null;
+            return in_array($value, array_map('strval', $selected), true) ? 'selected' : null;
         }
-
-        return ((string)$value == (string)$selected) ? 'selected' : null;
+        return ((string)$value === (string)$selected) ? 'selected' : null;
     }
 
-    /**
-     * 生成复选按钮
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param bool   $checked
-     * @param array  $options
-     * @return string
-     */
-    public function checkbox($name, $value = 1, $checked = null, $options = [])
+    public function checkbox(string $name, mixed $value = 1, ?bool $checked = null, array $options = []): string
     {
         if ($checked) {
             $options['checked'] = 'checked';
         }
-
-        return $this->input('checkbox', $name, $value, $options);
+        return $this->input('checkbox', $name, (string)$value, $options);
     }
 
-    /**
-     * 生成一组筛选框
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $checked
-     * @param array  $options
-     * @return string
-     */
-    public function checkboxs($name, $list, $checked, $options = [])
+    public function checkboxs(string $name, array $list = [], mixed $checked = null, array $options = []): string
     {
         $html = [];
-        $checked = is_null($checked) ? [] : $checked;
-        $checked = is_array($checked) ? $checked : explode(',', $checked);
+        $checked = is_null($checked) ? [] : (is_array($checked) ? $checked : explode(',', (string)$checked));
+        $checked = array_map('strval', $checked);
+
         foreach ($list as $k => $v) {
-            $options['id'] = "{$name}-{$k}";
-            $html[] = sprintf(Form::label("{$name}-{$k}", "%s " . str_replace('%', '%%', $v)), Form::checkbox("{$name}[{$k}]", $k, in_array($k, $checked), $options));
+            $itemOptions = array_merge($options, ['id' => "{$name}-{$k}"]);
+            $input = $this->checkbox("{$name}[{$k}]", (string)$k, in_array((string)$k, $checked, true), $itemOptions);
+            // raw = true 免于嵌套转义
+            $html[] = $this->label("{$name}-{$k}", $input . ' ' . $this->escape($v), ['raw' => true]);
         }
         return '<div class="checkbox">' . implode(' ', $html) . '</div>';
     }
 
-    /**
-     * 生成单选按钮
-     *
-     * @param string $name
-     * @param mixed  $value
-     * @param bool   $checked
-     * @param array  $options
-     * @return string
-     */
-    public function radio($name, $value = null, $checked = null, $options = [])
+    public function radio(string $name, mixed $value = null, ?bool $checked = null, array $options = []): string
     {
-        if (is_null($value)) {
-            $value = $name;
-        }
-
+        $value ??= $name;
         if ($checked) {
             $options['checked'] = 'checked';
         }
-
-        return $this->input('radio', $name, $value, $options);
+        return $this->input('radio', $name, (string)$value, $options);
     }
 
-    /**
-     * 生成一组单选框
-     *
-     * @param string $name
-     * @param array  $list
-     * @param mixed  $checked
-     * @param array  $options
-     * @return string
-     */
-    public function radios($name, $list, $checked = null, $options = [])
+    public function radios(string $name, array $list = [], mixed $checked = null, array $options = []): string
     {
         $html = [];
-        $checked = is_null($checked) ? key($list) : $checked;
-        $checked = is_array($checked) ? $checked : explode(',', $checked);
+        if ($checked === null) {
+            $checked = [key($list) !== null ? (string)key($list) : ''];
+        } else {
+            $checked = is_array($checked) ? array_map('strval', $checked) : explode(',', (string)$checked);
+        }
+
         foreach ($list as $k => $v) {
-            $options['id'] = "{$name}-{$k}";
-            $html[] = sprintf(Form::label("{$name}-{$k}", "%s " . str_replace('%', '%%', $v)), Form::radio($name, $k, in_array($k, $checked), $options));
+            $itemOptions = array_merge($options, ['id' => "{$name}-{$k}"]);
+            $input = $this->radio($name, (string)$k, in_array((string)$k, $checked, true), $itemOptions);
+            $html[] = $this->label("{$name}-{$k}", $input . ' ' . $this->escape($v), ['raw' => true]);
         }
         return '<div class="radio">' . implode(' ', $html) . '</div>';
     }
 
-    /**
-     * 生成上传图片组件(单图)
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $inputAttr
-     * @param array  $uploadAttr
-     * @param array  $chooseAttr
-     * @param array  $previewAttr
-     * @return string
-     */
-    public function image($name = null, $value = null, $inputAttr = [], $uploadAttr = [], $chooseAttr = [], $previewAttr = [])
+    public function image(?string $name = null, mixed $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []): string
     {
-        $default = [
-            'data-mimetype' => 'image/gif,image/jpeg,image/png,image/jpg,image/bmp'
-        ];
+        $default = ['data-mimetype' => 'image/gif,image/jpeg,image/png,image/jpg,image/bmp'];
         $uploadAttr = is_array($uploadAttr) ? array_merge($default, $uploadAttr) : $uploadAttr;
         $chooseAttr = is_array($chooseAttr) ? array_merge($default, $chooseAttr) : $chooseAttr;
         return $this->uploader($name, $value, $inputAttr, $uploadAttr, $chooseAttr, $previewAttr);
     }
 
-    /**
-     * 生成上传图片组件(多图)
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $inputAttr
-     * @param array  $uploadAttr
-     * @param array  $chooseAttr
-     * @param array  $previewAttr
-     * @return string
-     */
-    public function images($name = null, $value = null, $inputAttr = [], $uploadAttr = [], $chooseAttr = [], $previewAttr = [])
+    public function images(?string $name = null, mixed $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []): string
     {
         $default = [
             'data-multiple' => 'true',
-            'data-mimetype' => 'image/gif,image/jpeg,image/png,image/jpg,image/bmp'
+            'data-mimetype' => 'image/gif,image/jpeg,image/png,image/jpg,image/bmp',
         ];
         $uploadAttr = is_array($uploadAttr) ? array_merge($default, $uploadAttr) : $uploadAttr;
         $chooseAttr = is_array($chooseAttr) ? array_merge($default, $chooseAttr) : $chooseAttr;
         return $this->uploader($name, $value, $inputAttr, $uploadAttr, $chooseAttr, $previewAttr);
     }
 
-    /**
-     * 生成上传文件组件(单文件)
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $inputAttr
-     * @param array  $uploadAttr
-     * @param array  $chooseAttr
-     * @param array  $previewAttr
-     * @return string
-     */
-    public function upload($name = null, $value = null, $inputAttr = [], $uploadAttr = [], $chooseAttr = [], $previewAttr = [])
+    public function upload(?string $name = null, mixed $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []): string
     {
         return $this->uploader($name, $value, $inputAttr, $uploadAttr, $chooseAttr, $previewAttr);
     }
 
-    /**
-     * 生成上传文件组件(多文件)
-     *
-     * @param string $name
-     * @param string $value
-     * @param array  $inputAttr
-     * @param array  $uploadAttr
-     * @param array  $chooseAttr
-     * @param array  $previewAttr
-     * @return string
-     */
-    public function uploads($name = null, $value = null, $inputAttr = [], $uploadAttr = [], $chooseAttr = [], $previewAttr = [])
+    public function uploads(?string $name = null, mixed $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []): string
     {
-        $default = [
-            'data-multiple' => 'true',
-        ];
+        $default = ['data-multiple' => 'true'];
         $uploadAttr = is_array($uploadAttr) ? array_merge($default, $uploadAttr) : $uploadAttr;
         $chooseAttr = is_array($chooseAttr) ? array_merge($default, $chooseAttr) : $chooseAttr;
         return $this->uploader($name, $value, $inputAttr, $uploadAttr, $chooseAttr, $previewAttr);
     }
 
-    protected function uploader($name = null, $value = null, $inputAttr = [], $uploadAttr = [], $chooseAttr = [], $previewAttr = [])
+    protected function uploader(?string $name = null, mixed $value = null, array $inputAttr = [], array|bool $uploadAttr = [], array|bool $chooseAttr = [], array|bool $previewAttr = []): string
     {
-        $domname = str_replace(['[', ']', '.'], '', $name);
-        $options = [
+        $domname = $this->cleanDomName($name);
+        $domnameAttr = $this->escape($domname);
+
+        $upload = $uploadAttr !== false;
+        $choose = $chooseAttr !== false;
+        $preview = $previewAttr !== false;
+
+        $baseUploadOptions = [
             'id'            => "faupload-{$domname}",
-            'class'         => "btn btn-danger faupload",
+            'class'         => 'btn btn-danger faupload',
             'data-input-id' => "c-{$domname}",
         ];
-        $upload = $uploadAttr === false ? false : true;
-        $choose = $chooseAttr === false ? false : true;
-        $preview = $previewAttr === false ? false : true;
-        if ($preview) {
-            $options['data-preview-id'] = "p-{$domname}";
-        }
-        $uploadBtn = $upload ? $this->button('<i class="fa fa-upload"></i> ' . __('Upload'), array_merge($options, $uploadAttr)) : '';
-        $options = [
+        $baseChooseOptions = [
             'id'            => "fachoose-{$domname}",
-            'class'         => "btn btn-danger fachoose",
+            'class'         => 'btn btn-danger fachoose',
             'data-input-id' => "c-{$domname}",
         ];
+
         if ($preview) {
-            $options['data-preview-id'] = "p-{$domname}";
+            $baseUploadOptions['data-preview-id'] = "p-{$domname}";
+            $baseChooseOptions['data-preview-id'] = "p-{$domname}";
         }
-        $chooseBtn = $choose ? $this->button('<i class="fa fa-list"></i> ' . __('Choose'), array_merge($options, $chooseAttr)) : '';
-        $previewAttrHtml = $this->attributes($previewAttr);
-        $previewArea = $preview ? '<ul class="row list-inline faupload-preview" id="p-' . $domname . '" ' . $previewAttrHtml . '></ul>' : '';
+
+        $uploadBtn = $upload ? $this->button('<i class="fa fa-upload"></i> ' . $this->trans('Upload'), array_merge($baseUploadOptions, is_array($uploadAttr) ? $uploadAttr : [])) : '';
+        $chooseBtn = $choose ? $this->button('<i class="fa fa-list"></i> ' . $this->trans('Choose'), array_merge($baseChooseOptions, is_array($chooseAttr) ? $chooseAttr : [])) : '';
+
+        $previewArea = '';
+        if ($preview) {
+            $previewAttrHtml = $this->attributes(is_array($previewAttr) ? $previewAttr : []);
+            $previewArea = '<ul class="row list-inline faupload-preview" id="p-' . $domnameAttr . '" ' . $previewAttrHtml . '></ul>';
+        }
+
         $input = $this->text($name, $value, array_merge(['size' => 50, 'id' => "c-{$domname}"], $inputAttr));
-        $html = <<<EOD
+
+        return <<<HTML
 <div class="input-group">
-                {$input}
-                <div class="input-group-addon no-border no-padding">
-                    <span>{$uploadBtn}</span>                  
-                    <span>{$chooseBtn}</span>
-                </div>
-                <span class="msg-box n-right" for="c-{$domname}"></span>
-            </div>
-            {$previewArea}
-EOD;
-        return $html;
+    {$input}
+    <div class="input-group-addon no-border no-padding">
+        <span>{$uploadBtn}</span>                  
+        <span>{$chooseBtn}</span>
+    </div>
+    <span class="msg-box n-right" for="c-{$domnameAttr}"></span>
+</div>
+{$previewArea}
+HTML;
     }
 
-    /**
-     * 生成一个按钮
-     *
-     * @param string $value
-     * @param array  $options
-     * @return string
-     */
-    public function button($value = null, $options = [])
+    public function button(mixed $value = null, array $options = []): string
     {
-        if (!array_key_exists('type', $options)) {
-            $options['type'] = 'button';
-        }
-
-        return '<button' . $this->attributes($options) . '>' . $value . '</button>';
+        $options['type'] ??= 'button';
+        return '<button' . $this->attributes($options) . '>' . (string)$value . '</button>';
     }
 
-    /**
-     * 获取ID属性值
-     *
-     * @param string $name
-     * @param array  $attributes
-     * @return string
-     */
-    public function getIdAttribute($name, $attributes)
+    public function getIdAttribute(string $name, array $attributes): ?string
     {
         if (array_key_exists('id', $attributes)) {
             return $attributes['id'];
         }
-
-        if (in_array($name, $this->labels)) {
-            return $name;
-        }
+        return in_array($name, $this->labels, true) ? $name : null;
     }
 
-    /**
-     * 获取Value属性值
-     *
-     * @param string $name
-     * @param string $value
-     * @return string
-     */
-    public function getValueAttribute($name, $value = null)
+    public function getValueAttribute(?string $name, mixed $value = null): mixed
     {
-        if (is_null($name)) {
-            return $value;
-        }
-
-        if (!is_null($value)) {
-            return $value;
-        }
+        return $value;
     }
 
     /**
-     * 数组转换成一个HTML属性字符串。
-     *
-     * @param array $attributes
-     * @return string
+     * 数组拼接转换为 HTML 属性字符串
      */
-    public function attributes($attributes)
+    public function attributes(array $attributes): string
     {
         $html = [];
-        // 假设我们的keys 和 value 是相同的,
-        // 拿HTML“required”属性来说,假设是['required']数组,
-        // 会已 required="required" 拼接起来,而不是用数字keys去拼接
-        foreach ((array)$attributes as $key => $value) {
+        foreach ($attributes as $key => $value) {
             $element = $this->attributeElement($key, $value);
-            if (!is_null($element)) {
+            if ($element !== null) {
                 $html[] = $element;
             }
         }
-        return count($html) > 0 ? ' ' . implode(' ', $html) : '';
+        return !empty($html) ? ' ' . implode(' ', $html) : '';
     }
 
-    /**
-     * 拼接成一个属性。
-     *
-     * @param string $key
-     * @param string $value
-     * @return string
-     */
-    protected function attributeElement($key, $value)
+    protected function attributeElement(mixed $key, mixed $value): ?string
     {
         if (is_numeric($key)) {
             $key = $value;
         }
-        if (!is_null($value)) {
-            if (is_array($value) || stripos($value, '"') !== false) {
-                $value = is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE) : $value;
-                return $key . "='" . $value . "'";
-            } else {
-                return $key . '="' . $value . '"';
-            }
+
+        if (is_bool($value)) {
+            $value = $value ? $key : null;
         }
+
+        if ($value === null) {
+            return null;
+        }
+
+        if (is_array($value) || $value instanceof JsonSerializable) {
+            $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif ($value instanceof Stringable) {
+            $value = (string)$value;
+        }
+
+        $keyEscaped = htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8', false);
+        $valEscaped = htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false);
+
+        return $keyEscaped . '="' . $valEscaped . '"';
     }
 }
 
+/**
+ * 数组工具类
+ */
 class Arr
 {
-
-    /**
-     * Determine whether the given value is array accessible.
-     *
-     * @param mixed $value
-     * @return bool
-     */
-    public static function accessible($value)
+    public static function accessible(mixed $value): bool
     {
         return is_array($value) || $value instanceof ArrayAccess;
     }
 
-    /**
-     * Determine if the given key exists in the provided array.
-     *
-     * @param \ArrayAccess|array $array
-     * @param string|int         $key
-     * @return bool
-     */
-    public static function exists($array, $key)
+    public static function exists(mixed $array, string|int $key): bool
     {
         if ($array instanceof ArrayAccess) {
             return $array->offsetExists($key);
         }
-        return array_key_exists($key, $array);
+        return is_array($array) && array_key_exists($key, $array);
     }
 
-    /**
-     * Get an item from an array using "dot" notation.
-     *
-     * @param \ArrayAccess|array $array
-     * @param string             $key
-     * @param mixed              $default
-     * @return mixed
-     */
-    public static function get($array, $key, $default = null)
+    public static function get(mixed $array, ?string $key, mixed $default = null): mixed
     {
         if (!static::accessible($array)) {
             return $default;
         }
-        if (is_null($key)) {
+        if ($key === null) {
             return $array;
         }
         if (static::exists($array, $key)) {
             return $array[$key];
         }
+
         foreach (explode('.', $key) as $segment) {
             if (static::accessible($array) && static::exists($array, $segment)) {
                 $array = $array[$segment];
@@ -1206,41 +794,26 @@ class Arr
         return $array;
     }
 
-    /**
-     * Get all of the given array except for a specified array of items.
-     *
-     * @param array        $array
-     * @param array|string $keys
-     * @return array
-     */
-    public static function except($array, $keys)
+    public static function except(array $array, array|string $keys): array
     {
         static::forget($array, $keys);
         return $array;
     }
 
-    /**
-     * Remove one or many array items from a given array using "dot" notation.
-     *
-     * @param array        $array
-     * @param array|string $keys
-     * @return void
-     */
-    public static function forget(&$array, $keys)
+    public static function forget(array &$array, array|string $keys): void
     {
         $original = &$array;
         $keys = (array)$keys;
-        if (count($keys) === 0) {
+        if (empty($keys)) {
             return;
         }
+
         foreach ($keys as $key) {
-            // if the exact key exists in the top-level, remove it
             if (static::exists($array, $key)) {
                 unset($array[$key]);
                 continue;
             }
-            $parts = explode('.', $key);
-            // clean up before each pass
+            $parts = explode('.', (string)$key);
             $array = &$original;
             while (count($parts) > 1) {
                 $part = array_shift($parts);
@@ -1255,47 +828,23 @@ class Arr
     }
 }
 
-if (!function_exists('array_get')) {
-
-    /**
-     * Get an item from an array using "dot" notation.
-     *
-     * @param \ArrayAccess|array $array
-     * @param string             $key
-     * @param mixed              $default
-     * @return mixed
-     */
-    function array_get($array, $key, $default = null)
+// 兼容全局函数定义
+if (!function_exists('fast\array_get')) {
+    function array_get(mixed $array, ?string $key, mixed $default = null): mixed
     {
         return Arr::get($array, $key, $default);
     }
 }
-if (!function_exists('e')) {
 
-    /**
-     * Escape HTML special characters in a string.
-     *
-     *
-     * @return string
-     */
-    function e($value)
+if (!function_exists('fast\e')) {
+    function e(mixed $value): string
     {
-        if (is_array($value)) {
-            $value = json_encode($value, JSON_UNESCAPED_UNICODE);
-        }
-        return htmlspecialchars($value, ENT_QUOTES, 'UTF-8', false);
+        return FormBuilder::instance()->escape($value);
     }
 }
-if (!function_exists('array_except')) {
 
-    /**
-     * Get all of the given array except for a specified array of items.
-     *
-     * @param array        $array
-     * @param array|string $keys
-     * @return array
-     */
-    function array_except($array, $keys)
+if (!function_exists('fast\array_except')) {
+    function array_except(array $array, array|string $keys): array
     {
         return Arr::except($array, $keys);
     }
