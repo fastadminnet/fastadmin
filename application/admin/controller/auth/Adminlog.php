@@ -2,7 +2,6 @@
 
 namespace app\admin\controller\auth;
 
-use app\admin\model\AuthGroup;
 use app\common\controller\Backend;
 
 /**
@@ -13,7 +12,6 @@ use app\common\controller\Backend;
  */
 class Adminlog extends Backend
 {
-
     /**
      * @var \app\admin\model\AdminLog
      */
@@ -54,7 +52,7 @@ class Adminlog extends Backend
                 ->order($sort, $order)
                 ->paginate($limit);
 
-            $result = array("total" => $list->total(), "rows" => $list->items());
+            $result = ['total' => $list->total(), 'rows' => $list->items()];
 
             return json($result);
         }
@@ -75,7 +73,7 @@ class Adminlog extends Backend
                 $this->error(__('You have no permission'));
             }
         }
-        $this->view->assign("row", $row->toArray());
+        $this->view->assign('row', $row->toArray());
         return $this->view->fetch();
     }
 
@@ -100,16 +98,16 @@ class Adminlog extends Backend
     /**
      * 删除
      */
-    public function del($ids = "")
+    public function del($ids = '')
     {
         if (!$this->request->isPost()) {
-            $this->error(__("Invalid parameters"));
+            $this->error(__('Invalid parameters'));
         }
-        $ids = $ids ? $ids : $this->request->post("ids");
+        $ids = $ids ? $ids : $this->request->post('ids');
         if ($ids) {
             $isSuperAdmin = $this->auth->isSuperAdmin();
             $adminList = $this->model->where('id', 'in', $ids)
-                ->where(function ($query) use ($isSuperAdmin, $childrenAdminIds) {
+                ->where(function ($query) use ($isSuperAdmin) {
                     if (!$isSuperAdmin) {
                         $query->where('admin_id', 'in', function ($q) {
                             $q->table('auth_group_access')
@@ -137,7 +135,7 @@ class Adminlog extends Backend
      * 批量更新
      * @internal
      */
-    public function multi($ids = "")
+    public function multi($ids = '')
     {
         // 管理员禁止批量操作
         $this->error();

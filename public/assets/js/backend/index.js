@@ -7,22 +7,23 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
     function createCookie(name, value) {
         var date = new Date();
         date.setTime(date.getTime() + 365 * 86400000); // 365天
-        document.cookie = encodeURIComponent(Config.cookie.prefix + name) +
-            '=' + encodeURIComponent(value) +
-            '; path=' + Config.moduleurl +
-            '; expires=' + date.toGMTString();
+        document.cookie =
+            encodeURIComponent(Config.cookie.prefix + name) +
+            '=' +
+            encodeURIComponent(value) +
+            '; path=' +
+            Config.moduleurl +
+            '; expires=' +
+            date.toGMTString();
     }
 
     /**
      * 可用皮肤列表
      */
-    var SKINS = [
-        'skin-color', 'skin-light', 'skin-black',
-    ];
+    var SKINS = ['skin-color', 'skin-light', 'skin-black', 'skin-white'];
     var SKINS_CLASS = SKINS.join(' ');
 
     var Controller = {
-
         index: function () {
             // --- 缓存 DOM 引用 ---
             var $html = $('html');
@@ -30,11 +31,13 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
             var $doc = $(document);
             var $win = $(window);
             var $sidebarMenu = $('ul.sidebar-menu');
-            var $mobilenav = $(".mobilenav");
+            var $mobilenav = $('.mobilenav');
             var isMultipleNav = $body.hasClass('multiplenav');
             var sidebarExpandOnHover = localStorage.getItem('sidebarExpandOnHover') === '1';
             var sidebarWasExpanded = !$body.hasClass('sidebar-collapse');
-            var subMenuCollapseOnClick = $sidebarMenu.hasClass('show-submenu') ? false : localStorage.getItem('subMenuCollapseOnClick') === '1';
+            var subMenuCollapseOnClick = $sidebarMenu.hasClass('show-submenu')
+                ? false
+                : localStorage.getItem('subMenuCollapseOnClick') === '1';
             var $firstNavTabs = $('#firstnav .nav-addtabs');
             var $secondNavTabs = $('#secondnav .nav-addtabs');
 
@@ -55,10 +58,17 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
 
             // 点击二级导航自动高亮一级导航
             secondTabManager.$container.on('click fa.event.navactive', 'li > a', function () {
-                var pid = $sidebarMenu.find('a[addtabs=' + $(this).data('id') + ']').parents('[pid]').last().attr('pid');
+                var pid = $sidebarMenu
+                    .find('a[addtabs=' + $(this).data('id') + ']')
+                    .parents('[pid]')
+                    .last()
+                    .attr('pid');
                 pid = pid || $(this).data('id');
                 firstTabManager.$container.find('li').removeClass('active');
-                firstTabManager.$container.find('li a[addtabs=' + pid + ']').parent().addClass('active');
+                firstTabManager.$container
+                    .find('li a[addtabs=' + pid + ']')
+                    .parent()
+                    .addClass('active');
                 firstTabManager.scrollToActiveTab();
                 if (firstTabManager.$container.find('li a[addtabs=' + pid + ']').attr('url') !== 'javascript:;') {
                     setTimeout(function () {
@@ -68,8 +78,11 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
 
                 //移动端导航
                 $mobilenav.find('a[addtabs]').removeClass('active');
-                $mobilenav.find('a[addtabs=' + pid + ']').addClass('active').trigger('fa.event.mobilenavactive');
-            })
+                $mobilenav
+                    .find('a[addtabs=' + pid + ']')
+                    .addClass('active')
+                    .trigger('fa.event.mobilenavactive');
+            });
 
             // 初始化
             firstTabManager.init();
@@ -133,8 +146,11 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                     var $nextUl = $this.next('ul');
                     var hasChildren = $nextUl.length > 0;
 
-                    if (!hasChildren && (!$parentLi.hasClass('treeview') ||
-                        (isMultipleNav && $parentLi.parent().hasClass('sidebar-menu')))) {
+                    if (
+                        !hasChildren &&
+                        (!$parentLi.hasClass('treeview') ||
+                            (isMultipleNav && $parentLi.parent().hasClass('sidebar-menu')))
+                    ) {
                         $sidebarMenu.find('li').not($this.parents('li')).removeClass('active');
                     }
                     // 当外部触发隐藏的 a 时，触发父辈 a 的事件
@@ -155,7 +171,7 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                     $.ajax({
                         url: 'ajax/wipecache',
                         dataType: 'json',
-                        data: {type: $(this).data('type')},
+                        data: { type: $(this).data('type') },
                         cache: false,
                         success: function (ret) {
                             if (!ret || !ret.hasOwnProperty('code')) {
@@ -180,11 +196,16 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                     var doc = document.documentElement;
                     if ($body.hasClass('full-screen')) {
                         $body.removeClass('full-screen');
-                        var exit = document.exitFullscreen || document.mozCancelFullScreen || document.webkitExitFullscreen;
+                        var exit =
+                            document.exitFullscreen || document.mozCancelFullScreen || document.webkitExitFullscreen;
                         exit && exit.call(document);
                     } else {
                         $body.addClass('full-screen');
-                        var request = doc.requestFullscreen || doc.mozRequestFullScreen || doc.webkitRequestFullscreen || doc.msRequestFullscreen;
+                        var request =
+                            doc.requestFullscreen ||
+                            doc.mozRequestFullScreen ||
+                            doc.webkitRequestFullscreen ||
+                            doc.msRequestFullscreen;
                         request && request.call(doc);
                     }
                 })
@@ -209,9 +230,12 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                         if (url.indexOf('addtabs=') === -1) {
                             url += (url.indexOf('?') !== -1 ? '&' : '?') + 'addtabs=1';
                         }
-                        $('iframe:first', mainTabManager.$contentWrapper).each(function () {
-                            this.src = url;
-                        }).parent().attr('id', mainTabManager.getTabId(menuItem.id));
+                        $('iframe:first', mainTabManager.$contentWrapper)
+                            .each(function () {
+                                this.src = url;
+                            })
+                            .parent()
+                            .attr('id', mainTabManager.getTabId(menuItem.id));
                     } else if ($this.attr('url') && !$this.attr('url').match(/^javascript:/)) {
                         mainTabManager.add(menuItem);
                     }
@@ -291,17 +315,27 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                     var html = [];
 
                     if (val) {
-                        $sidebarMenu.find('li a[addtabs]').not('[href^="javascript:;"]').each(function () {
-                            var $link = $(this);
-                            var text = $link.find('span:first').text();
-                            if (text.indexOf(val) > -1 ||
-                                $link.attr('py').indexOf(val) > -1 ||
-                                $link.attr('pinyin').indexOf(val) > -1) {
-                                html.push('<a data-url="' + ($link.attr('url') || $link.attr('href')) +
-                                    '" href="javascript:;">' + text + '</a>');
-                                return html.length < 100; // false 时停止遍历
-                            }
-                        });
+                        $sidebarMenu
+                            .find('li a[addtabs]')
+                            .not('[href^="javascript:;"]')
+                            .each(function () {
+                                var $link = $(this);
+                                var text = $link.find('span:first').text();
+                                if (
+                                    text.indexOf(val) > -1 ||
+                                    $link.attr('py').indexOf(val) > -1 ||
+                                    $link.attr('pinyin').indexOf(val) > -1
+                                ) {
+                                    html.push(
+                                        '<a data-url="' +
+                                            ($link.attr('url') || $link.attr('href')) +
+                                            '" href="javascript:;">' +
+                                            text +
+                                            '</a>'
+                                    );
+                                    return html.length < 100; // false 时停止遍历
+                                }
+                            });
                     }
 
                     $searchResult.html(html.join('')).toggleClass('hide', !html.length);
@@ -314,21 +348,25 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
             $sidebarMenu.on('refresh', function () {
                 const activeTab = mainTabManager.$nav.find('li.active');
                 console.log(activeTab);
-                Fast.api.ajax({
-                    url: 'index/index',
-                    data: {action: 'refreshmenu'},
-                    loading: false
-                }, function (data) {
-                    $sidebarMenu.find('li:not([data-rel="external"])').remove();
-                    $sidebarMenu.prepend(data.menulist);
-                    if (isMultipleNav) {
-                        $firstNavTabs.html(data.navlist);
+                Fast.api.ajax(
+                    {
+                        url: 'index/index',
+                        data: { action: 'refreshmenu' },
+                        loading: false
+                    },
+                    function (data) {
+                        $sidebarMenu.find('li:not([data-rel="external"])').remove();
+                        $sidebarMenu.prepend(data.menulist);
+                        if (isMultipleNav) {
+                            $firstNavTabs.html(data.navlist);
+                        }
+                        activeTab.find('>a[data-id]').trigger('click');
+                        return false;
+                    },
+                    function () {
+                        return false;
                     }
-                    activeTab.find('>a[data-id]').trigger('click');
-                    return false;
-                }, function () {
-                    return false;
-                });
+                );
             });
 
             // --- 顶部菜单点击 ---
@@ -353,10 +391,13 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                         $sonList.removeClass('hidden');
 
                         // 查找 $sonList 本身及其所有后代中，a[url] 不等于 "javascript:;" 的 li
-                        var $validList = $sonList.find('li').addBack().filter(function () {
-                            var $link = $(this).children('a');
-                            return $link.length && $link.attr('url') !== 'javascript:;';
-                        });
+                        var $validList = $sonList
+                            .find('li')
+                            .addBack()
+                            .filter(function () {
+                                var $link = $(this).children('a');
+                                return $link.length && $link.attr('url') !== 'javascript:;';
+                            });
 
                         var lastId = $this.prop('last-id');
                         var $sideNav = lastId
@@ -373,19 +414,18 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                     }
                 });
 
-
-                $("#firstnav .nav-addtabs li a").each(function () {
-                    $mobilenav.append($(this).clone().addClass("btn btn-app"));
+                $('#firstnav .nav-addtabs li a').each(function () {
+                    $mobilenav.append($(this).clone().addClass('btn btn-app'));
                 });
 
                 //点击移动端一级菜单
-                $mobilenav.on("click fa.event.mobilenavactive", "a", function () {
-                    $("a", $mobilenav).removeClass("active");
-                    $(this).addClass("active");
-                    $(".sidebar-menu > li[pid]").addClass("hidden");
-                    if ($(this).attr("url") === "javascript:;") {
-                        var $sonlist = $(".sidebar-menu > li[pid='" + $(this).attr("addtabs") + "']");
-                        $sonlist.removeClass("hidden");
+                $mobilenav.on('click fa.event.mobilenavactive', 'a', function () {
+                    $('a', $mobilenav).removeClass('active');
+                    $(this).addClass('active');
+                    $('.sidebar-menu > li[pid]').addClass('hidden');
+                    if ($(this).attr('url') === 'javascript:;') {
+                        var $sonlist = $(".sidebar-menu > li[pid='" + $(this).attr('addtabs') + "']");
+                        $sonlist.removeClass('hidden');
                     }
                 });
 
@@ -406,8 +446,8 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                             }
                         }
 
-                        $mobilenav.find("a").removeClass("active");
-                        $mobilenav.find("a[addtabs='" + pid + "']").addClass("active");
+                        $mobilenav.find('a').removeClass('active');
+                        $mobilenav.find("a[addtabs='" + pid + "']").addClass('active');
                     }
                     return false;
                 });
@@ -430,9 +470,17 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                 var skin = $(this).data('skin');
                 if (!$html.hasClass(skin)) {
                     $html.removeClass(SKINS_CLASS).addClass(skin);
-                    $('head').append('<link rel="stylesheet" href="' + Config.site.cdnurl + '/assets/css/skins/' + skin + '.css" type="text/css" />');
+                    $('head').append(
+                        '<link rel="stylesheet" href="' +
+                            Config.site.cdnurl +
+                            '/assets/css/skins/' +
+                            skin +
+                            '.css" type="text/css" />'
+                    );
                     $('.skin-list li.active').removeClass('active');
-                    $('.skin-list li a[data-skin="' + skin + '"]').parent().addClass('active');
+                    $('.skin-list li a[data-skin="' + skin + '"]')
+                        .parent()
+                        .addClass('active');
                     createCookie('adminskin', skin);
                 }
                 return false;
@@ -448,7 +496,9 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                 createCookie('show_submenu', $(this).prop('checked') ? 1 : 0);
                 $sidebarMenu.find('.treeview').not('li.active').toggleClass('treeview-open', $(this).prop('checked'));
                 localStorage.setItem('subMenuCollapseOnClick', $(this).prop('checked') ? 0 : 1);
-                $('[data-enable="subMenuCollapseOnClick"]').prop('checked', !$(this).prop('checked')).prop('disabled', $(this).prop('checked'));
+                $('[data-enable="subMenuCollapseOnClick"]')
+                    .prop('checked', !$(this).prop('checked'))
+                    .prop('disabled', $(this).prop('checked'));
             });
 
             // 鼠标移到边栏展开
@@ -468,6 +518,13 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
             $('[data-enable="subMenuCollapseOnClick"]').on('click', function () {
                 subMenuCollapseOnClick = $(this).prop('checked') ? 1 : 0;
                 localStorage.setItem('subMenuCollapseOnClick', subMenuCollapseOnClick);
+            });
+
+            // 显示菜单引导线（默认开启）
+            $('[data-menu="sidebar-guide-line"]').on('change', function () {
+                var showGuideLine = $(this).prop('checked');
+                $body.toggleClass('hide-sidebar-guide-line', !showGuideLine);
+                localStorage.setItem('sidebarGuideLine', showGuideLine ? '1' : '0');
             });
 
             $('[data-toggle="control-sidebar"]').on('click', function () {
@@ -495,25 +552,40 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
             if (localStorage.getItem('subMenuCollapseOnClick') === '1') {
                 $('[data-enable="subMenuCollapseOnClick"]').trigger('click');
             }
+            var savedGuideLine = localStorage.getItem('sidebarGuideLine');
+            if (savedGuideLine === '0') {
+                $('[data-menu="sidebar-guide-line"]').prop('checked', false);
+                $body.addClass('hide-sidebar-guide-line');
+            } else {
+                $('[data-menu="sidebar-guide-line"]').prop('checked', true);
+                $body.removeClass('hide-sidebar-guide-line');
+            }
 
             // 高亮当前皮肤
-            var bodyClass = $body.attr('class') || '';
+            var skinClass = ($html.attr('class') || '') + ' ' + ($body.attr('class') || '');
             $.each(SKINS, function (_, skin) {
-                if (bodyClass.indexOf(skin) > -1) {
-                    $('.skin-list li a[data-skin="' + skin + '"]').parent().addClass('active');
+                if (skinClass.indexOf(skin) > -1) {
+                    $('.skin-list li a[data-skin="' + skin + '"]')
+                        .parent()
+                        .addClass('active');
                     return false; // 找到后停止
                 }
             });
 
-            var savedColor = localStorage.getItem('primaryColor') || '#4259b9';
+            var savedColor =
+                localStorage.getItem('primaryColor') ||
+                getComputedStyle(document.documentElement).getPropertyValue('--primary-color') ||
+                '#4259b9';
 
             function hexToRgb(hex) {
                 var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-                return result ? {
-                    r: parseInt(result[1], 16),
-                    g: parseInt(result[2], 16),
-                    b: parseInt(result[3], 16)
-                } : {r: 0, g: 0, b: 0};
+                return result
+                    ? {
+                          r: parseInt(result[1], 16),
+                          g: parseInt(result[2], 16),
+                          b: parseInt(result[3], 16)
+                      }
+                    : { r: 0, g: 0, b: 0 };
             }
 
             function setActiveColor(color) {
@@ -532,15 +604,16 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
                 setActiveColor(color);
             }
 
-            $(document).on('click', '.primary-color-list .color-item', function() {
+            $(document).on('click', '.primary-color-list .color-item', function () {
                 applyColor($(this).data('color'));
             });
 
-            $(document).on('change', '.primary-color-list input[name="customColor"]', function() {
+            $(document).on('change', '.primary-color-list input[name="customColor"]', function () {
                 applyColor($(this).val());
             });
 
-            applyColor(savedColor);
+            // 无需应用颜色
+            // applyColor(savedColor);
 
             $win.resize();
         },
@@ -573,16 +646,23 @@ define(['jquery', 'bootstrap', 'backend', 'form', 'tabmanager'], function ($, un
             });
 
             // 绑定表单事件
-            Form.api.bindevent($loginForm, function (data) {
-                localStorage.setItem('lastlogin', JSON.stringify({
-                    id: data.id,
-                    username: data.username,
-                    avatar: data.avatar
-                }));
-                location.href = Backend.api.fixurl(data.url);
-            }, function () {
-                $('input[name=captcha]').next('.input-group-addon').find('img').trigger('click');
-            });
+            Form.api.bindevent(
+                $loginForm,
+                function (data) {
+                    localStorage.setItem(
+                        'lastlogin',
+                        JSON.stringify({
+                            id: data.id,
+                            username: data.username,
+                            avatar: data.avatar
+                        })
+                    );
+                    location.href = Backend.api.fixurl(data.url);
+                },
+                function () {
+                    $('input[name=captcha]').next('.input-group-addon').find('img').trigger('click');
+                }
+            );
         }
     };
 

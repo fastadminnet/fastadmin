@@ -13,11 +13,12 @@
             <div class="form-group"><label class="control-sidebar-subheading"><input type="checkbox" data-enable="sidebarExpandOnHover" class="pull-right"> {:__('Sidebar Expand on Hover')}</label><p>{:__('Let the sidebar mini expand on hover')}</p></div>
             <div class="form-group"><label class="control-sidebar-subheading"><input type="checkbox" data-menu="show-submenu" class="pull-right"> {:__('Show sub menu')}</label><p>{:__('Always show sub menu')}</p></div>
             <div class="form-group"><label class="control-sidebar-subheading"><input type="checkbox" data-enable="subMenuCollapseOnClick" class="pull-right"> {:__('Auto collapse menu')}</label><p>{:__('Automatically collapse other menus when a menu is clicked')}</p></div>
+            <div class="form-group"><label class="control-sidebar-subheading"><input type="checkbox" data-menu="sidebar-guide-line" checked class="pull-right"> {:__('Show menu guide line')}</label><p>{:__('Show guide lines for nested sidebar menus')}</p></div>
             <h4 class="control-sidebar-heading">{:__('Primary Color')}</h4>
             <div class="list-unstyled primary-color-list">
                 <input type="hidden" name="primaryColor" />
                 <div class="color-presets">
-                    <a href="javascript:;" data-color="#435ab9" class="color-item" style="background:#435ab9"></a>
+                    <a href="javascript:;" data-color="#4259b9" class="color-item" style="background:#4259b9"></a>
                     <a href="javascript:;" data-color="#008059" class="color-item" style="background:#008059"></a>
                     <a href="javascript:;" data-color="#d56307" class="color-item" style="background:#d56307"></a>
                     <a href="javascript:;" data-color="#4e2895" class="color-item" style="background:#4e2895"></a>
@@ -29,9 +30,10 @@
             </div>
             <h4 class="control-sidebar-heading">{:__('Primary Layout')}</h4>
             <ul class="list-unstyled skin-list">
-                <li><a href="javascript:;" data-skin="skin-color"><div><span style="width: 20%; background: var(--primary-color, #435ab9);"></span><span style="width: 80%; background: #f4f5f7;"></span></div></a></li>
-                <li><a href="javascript:;" data-skin="skin-light"><div style="flex-direction:column;"><span style="width: 100%; height: 20%; background: var(--primary-color, #435ab9);;"></span><span style="width: 100%; height: 80%; background: #f9fafc;"></span></div></a></li>
-                <li><a href="javascript:;" data-skin="skin-black"><div><span style="width: 20%; background: #000;"></span><span style="width: 80%; background: #f4f5f7;"></span></div></a></li>
+                <li><a href="javascript:;" data-skin="skin-color" title="左主题色"><div><span style="width: 28%; background: var(--primary-color, #4259b9);"></span><span style="width: 72%; background: #f4f5f7;"></span></div></a></li>
+                <li><a href="javascript:;" data-skin="skin-light" title="顶主题色"><div><span style="display:flex;flex-direction:column;width:100%;height:100%;"><span style="width: 100%; height: 28%; background: var(--primary-color, #4259b9);"></span><span style="width: 100%; height: 72%; background: #f9fafc;"></span></span></div></a></li>
+                <li><a href="javascript:;" data-skin="skin-black" title="深邃暗色"><div><span style="width: 28%; background: #0f172a;"></span><span style="width: 72%; background: #f4f5f7;"></span></div></a></li>
+                <li><a href="javascript:;" data-skin="skin-white" title="极简全白"><div><span style="width: 28%; background: #ffffff; border-right: 1px solid #e2e8f0; position: relative;"><i style="position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:3px;background:var(--primary-color, #4259b9);display:block;"></i></span><span style="width: 72%; background: #f4f6fb;"></span></div></a></li>
             </ul>
         </div>
         <!-- /.tab-pane -->

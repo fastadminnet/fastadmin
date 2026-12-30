@@ -4,97 +4,753 @@
     {include file="common/meta" /}
 
     <style type="text/css">
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
         body {
-            color: #999;
-            background-color: #f1f4fd;
+            min-height: 100%;
+            margin: 0;
+        }
+
+        body {
+            color: #1e293b;
+            background-color: #f1f5ff;
+            background-image: radial-gradient(circle at 12% 18%, rgba(99, 102, 241, .14) 0, transparent 36%),
+            radial-gradient(circle at 88% 82%, rgba(56, 189, 248, .14) 0, transparent 34%),
+            radial-gradient(circle at 75% 15%, rgba(139, 92, 246, .1) 0, transparent 28%);
             background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
 
-        a {
-            color: #444;
+        body::before {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: linear-gradient(rgba(99, 102, 241, .045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(99, 102, 241, .045) 1px, transparent 1px);
+            background-size: 40px 40px;
+            content: "";
+            -webkit-mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, .8), transparent 78%);
+            mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, .8), transparent 78%);
         }
 
-        .login-screen {
-            max-width: 430px;
-            padding: 0;
-            margin: 100px auto 0 auto;
-
-        }
-
-        .login-screen .well {
-            border-radius: 10px;
-            -webkit-box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
-            box-shadow: 0 0 30px rgba(0, 0, 0, 0.1);
-            background: rgba(255, 255, 255, 1);
-            border: none;
-            /*overflow: hidden;*/
-            padding: 0;
-        }
-
-        @media (max-width: 767px) {
-            .login-screen {
-                padding: 0 20px;
-            }
-        }
-
-        .profile-img-card {
-            width: 100px;
-            height: 100px;
-            display: block;
-            -moz-border-radius: 50%;
-            -webkit-border-radius: 50%;
-            border-radius: 50%;
-            margin: -93px auto 30px;
-            border: 5px solid #fff;
-        }
-
-        .profile-name-card {
-            text-align: center;
-        }
-
-        .login-head {
-            background: #899fe1;
-            border-radius: 10px 10px 0 0;
-        }
-
-        .login-form {
-            padding: 40px 30px;
+        .login-page {
             position: relative;
-            z-index: 99;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 36px 24px 28px;
+        }
+
+        .login-card {
+            display: grid;
+            grid-template-columns: 440px minmax(0, 1fr);
+            width: 100%;
+            max-width: 1000px;
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid rgba(255, 255, 255, .85);
+            border-radius: 26px;
+            box-shadow: 0 32px 80px -28px rgba(49, 46, 129, .28),
+            0 12px 28px -16px rgba(15, 23, 42, .1),
+            0 0 0 1px rgba(226, 232, 240, .6);
+        }
+
+        /* 左侧品牌展示区 */
+        .login-brand {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 44px 40px 36px;
+            overflow: hidden;
+            color: #fff;
+            background: linear-gradient(150deg, #312e81 0%, #4338ca 46%, #6366f1 100%);
+        }
+
+        .login-brand::before,
+        .login-brand::after {
+            position: absolute;
+            border-radius: 50%;
+            content: "";
+            pointer-events: none;
+        }
+
+        .login-brand::before {
+            top: -110px;
+            right: -110px;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(165, 180, 252, .35) 0%, transparent 70%);
+        }
+
+        .login-brand::after {
+            bottom: -130px;
+            left: -110px;
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(56, 189, 248, .24) 0%, transparent 70%);
+        }
+
+        .brand-top,
+        .brand-middle,
+        .brand-bottom {
+            position: relative;
+            z-index: 1;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            color: #4338ca;
+            font-size: 20px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 24px -8px rgba(15, 23, 42, .35);
+        }
+
+        .brand-logo-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-logo-text strong {
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: .3px;
+        }
+
+        .brand-logo-text span {
+            color: rgba(224, 231, 255, .8);
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .brand-middle {
+            margin: 38px 0 30px;
+        }
+
+        .brand-middle h2 {
+            margin: 0 0 14px;
+            color: #fff;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.38;
+            letter-spacing: .5px;
+        }
+
+        .brand-desc {
+            margin: 0;
+            color: rgba(224, 231, 255, .86);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* 品牌区玻璃拟态数据预览卡（纯装饰） */
+        .brand-showcase {
+            position: relative;
+            margin-top: 28px;
+            padding: 20px;
+            background: rgba(255, 255, 255, .11);
+            border: 1px solid rgba(255, 255, 255, .2);
+            border-radius: 18px;
+            box-shadow: 0 18px 36px -18px rgba(15, 23, 42, .4);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+
+        .showcase-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .showcase-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .showcase-dots i {
+            display: block;
+            width: 7px;
+            height: 7px;
+            background: rgba(255, 255, 255, .42);
+            border-radius: 50%;
+        }
+
+        .showcase-tag {
+            padding: 3px 9px;
+            color: #e0e7ff;
+            font-size: 11px;
+            background: rgba(255, 255, 255, .14);
+            border-radius: 20px;
+        }
+
+        .showcase-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            height: 86px;
+            padding-top: 8px;
+        }
+
+        .showcase-bars span {
+            flex: 1;
+            border-radius: 6px 6px 3px 3px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .88) 0%, rgba(165, 180, 252, .38) 100%);
+        }
+
+        .showcase-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .showcase-lines i {
+            display: block;
+            height: 6px;
+            background: rgba(255, 255, 255, .18);
+            border-radius: 6px;
+        }
+
+        .showcase-lines i:first-child {
+            width: 72%;
+            background: rgba(255, 255, 255, .42);
+        }
+
+        .showcase-lines i:last-child {
+            width: 48%;
+        }
+
+        .brand-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .brand-feature-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            color: #eef2ff;
+            font-size: 12px;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 30px;
+        }
+
+        .brand-feature-chip i {
+            color: #a5b4fc;
+            font-size: 12px;
+        }
+
+        .brand-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 34px;
+            color: rgba(224, 231, 255, .75);
+            font-size: 12px;
+        }
+
+        .brand-version {
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 500;
+            background: rgba(15, 23, 42, .22);
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 20px;
+        }
+
+        /* 右侧表单区 */
+        .login-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 56px 64px 52px;
+            background: #fff;
+        }
+
+        .login-panel-head {
+            margin-bottom: 32px;
+        }
+
+        .login-eyebrow {
+            display: inline-block;
+            margin-bottom: 10px;
+            color: #6366f1;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .login-panel-head h1 {
+            margin: 0 0 10px;
+            color: #0f172a;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.3;
+            letter-spacing: .3px;
+        }
+
+        .login-panel-head p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* 以下只针对 .login-form 内部既有结构做 CSS 美化，不改动任何结构与命名 */
+        .login-form {
+            position: relative;
+            padding: 0;
+        }
+
+        .login-form .profile-img-card {
+            position: absolute;
+            top: -116px;
+            right: 0;
+            display: block;
+            width: 50px;
+            height: 50px;
+            margin: 0;
+            padding: 4px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+            border: 1px solid #e0e7ff;
+            border-radius: 15px;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, .06);
+        }
+
+        .login-form .profile-name-card:empty {
+            display: none;
         }
 
         #login-form {
-            margin-top: 20px;
+            margin-top: 0;
         }
 
-        #login-form .input-group {
-            margin-bottom: 15px;
+        #errtips {
+            margin-bottom: 18px;
         }
 
-        #login-form .form-control {
+        #errtips.hide,
+        #errtips:empty {
+            display: none !important;
+        }
+
+        #errtips .n-error,
+        #errtips.n-error,
+        #errtips.n-right {
+            margin: 0;
+            padding: 11px 14px;
+            color: #dc2626;
             font-size: 13px;
+            line-height: 1.5;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
         }
 
+        .login-form #login-form .input-group {
+            display: flex;
+            align-items: stretch;
+            width: 100%;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            transition: box-shadow .2s ease;
+        }
+
+        .login-form #login-form .input-group:focus-within {
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, .11);
+        }
+
+        .login-form #login-form .input-group-addon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            min-width: 50px;
+            padding: 0;
+            color: #94a3b8;
+            font-size: 15px;
+            background: #f8fafc;
+            border: 1px solid #dfe5ef;
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            transition: border-color .2s ease, background-color .2s ease, color .2s ease;
+        }
+
+        .login-form #login-form .input-group:focus-within .input-group-addon {
+            color: #4f46e5;
+            background: #eef2ff;
+            border-color: #818cf8;
+        }
+
+        .login-form #login-form .form-control {
+            flex: 1;
+            width: auto;
+            height: 50px;
+            padding: 0 16px;
+            color: #0f172a;
+            font-size: 14px;
+            background-color: #fff;
+            border: 1px solid #dfe5ef;
+            border-radius: 0 12px 12px 0;
+            box-shadow: none;
+            transition: border-color .2s ease, background-color .2s ease;
+        }
+
+        .login-form #login-form .form-control:hover {
+            border-color: #c7d2fe;
+        }
+
+        .login-form #login-form .form-control:focus {
+            color: #0f172a;
+            background-color: #fff;
+            border-color: #818cf8;
+            outline: none;
+            box-shadow: none;
+        }
+
+        .login-form #login-form .form-control::-webkit-input-placeholder {
+            color: #94a3b8;
+        }
+
+        .login-form #login-form .form-control.n-invalid,
+        .login-form #login-form .has-error .form-control {
+            border-color: #fca5a5;
+        }
+
+        /* 验证码图片右侧输入框圆角与拼接 */
+        .login-form #login-form .input-group-addon:last-child {
+            width: auto;
+            min-width: 0;
+            padding: 0 8px !important;
+            background: #f8fafc !important;
+            border: 1px solid #dfe5ef !important;
+            border-left: none !important;
+            border-radius: 0 12px 12px 0 !important;
+            overflow: hidden;
+        }
+
+        .login-form #login-form .input-group-addon:last-child img {
+            display: block;
+            width: 96px;
+            height: 32px;
+            margin-right: 0;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .login-form #login-form .form-group.checkbox {
+            margin: 2px 0 24px;
+            min-height: 20px;
+        }
+
+        .login-form #login-form .form-group.checkbox label {
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 400;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .login-form #login-form .form-group.checkbox input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            margin-top: 2px;
+            accent-color: #4f46e5;
+            cursor: pointer;
+        }
+
+        .login-form #login-form .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .login-form #login-form button[type="submit"] {
+            height: 50px;
+            padding: 0 20px;
+            color: #fff !important;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            background: #4f46e5 !important;
+            border: none !important;
+            border-radius: 12px !important;
+            box-shadow: 0 12px 24px -10px rgba(79, 70, 229, .55);
+            transition: background-color .2s ease, box-shadow .2s ease, transform .15s ease;
+        }
+
+        .login-form #login-form button[type="submit"]:hover,
+        .login-form #login-form button[type="submit"]:focus {
+            color: #fff !important;
+            background: #4338ca !important;
+            box-shadow: 0 16px 28px -10px rgba(79, 70, 229, .6);
+            transform: translateY(-1px);
+        }
+
+        .login-form #login-form button[type="submit"]:active {
+            background: #3730a3 !important;
+            box-shadow: 0 6px 16px -8px rgba(79, 70, 229, .5);
+            transform: translateY(0);
+        }
+
+        .login-form #login-form button[type="submit"].disabled,
+        .login-form #login-form button[type="submit"][disabled] {
+            opacity: .65;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 登录页 Toastr 轻量统一（登录脚本本身设为顶部居中） */
+        body #toast-container {
+            top: 28px !important;
+            right: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            pointer-events: none;
+        }
+
+        body #toast-container > div,
+        body #toast-container > .toast,
+        body #toast-container > div:hover,
+        body #toast-container > .toast:hover {
+            display: table;
+            width: auto !important;
+            min-width: 220px;
+            max-width: min(92vw, 560px);
+            min-height: 0;
+            margin: 0 auto 10px !important;
+            padding: 13px 42px 13px 48px !important;
+            color: #1e293b !important;
+            background-color: #fff !important;
+            background-image: none !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 14px !important;
+            box-shadow: 0 16px 36px -12px rgba(15, 23, 42, .18) !important;
+            opacity: 1 !important;
+            float: none !important;
+            pointer-events: auto;
+            text-align: left;
+        }
+
+        body #toast-container > .toast:before {
+            position: absolute;
+            top: 14px;
+            left: 18px;
+            font-family: FontAwesome;
+            font-size: 17px;
+            line-height: 1.4;
+        }
+
+        body #toast-container > .toast-success:before {
+            color: #10b981;
+            content: "\f00c";
+        }
+
+        body #toast-container > .toast-error:before {
+            color: #ef4444;
+            content: "\f06a";
+        }
+
+        body #toast-container > .toast-info:before {
+            color: #0ea5e9;
+            content: "\f05a";
+        }
+
+        body #toast-container > .toast-warning:before {
+            color: #f59e0b;
+            content: "\f06a";
+        }
+
+        body #toast-container > .toast .toast-message {
+            color: #1e293b;
+            font-size: 14px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        body #toast-container > .toast .toast-progress {
+            display: none;
+        }
+
+        body #toast-container > .toast .toast-close-button {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            float: none;
+            color: #94a3b8;
+            font-size: 18px;
+            text-shadow: none;
+            opacity: .85;
+        }
+
+        @media (max-width: 960px) {
+            .login-card {
+                grid-template-columns: 360px minmax(0, 1fr);
+            }
+
+            .login-brand {
+                padding: 36px 30px 30px;
+            }
+
+            .login-panel {
+                padding: 48px 40px 44px;
+            }
+
+            .login-form .profile-img-card {
+                top: -110px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .login-page {
+                justify-content: flex-start;
+                padding: 36px 16px 28px;
+            }
+
+            .login-card {
+                display: block;
+                border-radius: 20px;
+            }
+
+            .login-brand {
+                padding: 22px 24px;
+            }
+
+            .brand-logo-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 17px;
+                border-radius: 10px;
+            }
+
+            .brand-logo-text strong {
+                font-size: 15px;
+            }
+
+            .brand-middle,
+            .brand-showcase,
+            .brand-features,
+            .brand-bottom {
+                display: none;
+            }
+
+            .login-panel {
+                padding: 32px 24px 30px;
+            }
+
+            .login-panel-head {
+                margin-bottom: 24px;
+            }
+
+            .login-panel-head h1 {
+                font-size: 24px;
+            }
+
+            .login-form .profile-img-card {
+                top: -96px;
+                width: 46px;
+                height: 46px;
+                border-radius: 13px;
+            }
+
+        }
     </style>
-    <!--@formatter:off-->
     {if $background}
         <style type="text/css">
-            body{
-                background-image: url('{$background|htmlentities}');
+            body {
+                background-image: linear-gradient(rgba(241, 245, 255, .86), rgba(241, 245, 255, .9)), url('{$background|htmlentities}');
             }
         </style>
     {/if}
-    <!--@formatter:on-->
 </head>
 <body>
-<div class="container">
-    <div class="login-wrapper">
-        <div class="login-screen">
-            <div class="well">
-                <div class="login-head">
-                    <img src="__CDN__/assets/img/login-head.png" style="width:100%;"/>
+<div class="login-page">
+    <div class="login-card">
+        <aside class="login-brand">
+            <div class="brand-top">
+                <div class="brand-logo">
+                    <span class="brand-logo-icon"><i class="fa fa-bolt"></i></span>
+                    <div class="brand-logo-text">
+                        <strong>{$site.name|default='FastAdmin'|htmlentities}</strong>
+                        <span>Admin Console</span>
+                    </div>
                 </div>
-                <div class="login-form">
+            </div>
+
+            <div class="brand-middle">
+                <h2>{:__('Build with confidence')}<br>{:__('Manage with ease')}</h2>
+                <p class="brand-desc">{:__('Powerful admin panel for content, users and permissions.')}</p>
+
+                <div class="brand-showcase" aria-hidden="true">
+                    <div class="showcase-head">
+                        <span class="showcase-dots"><i></i><i></i><i></i></span>
+                        <span class="showcase-tag"><i class="fa fa-line-chart"></i> Dashboard</span>
+                    </div>
+                    <div class="showcase-bars">
+                        <span style="height:42%"></span>
+                        <span style="height:66%"></span>
+                        <span style="height:52%"></span>
+                        <span style="height:82%"></span>
+                        <span style="height:64%"></span>
+                        <span style="height:94%"></span>
+                        <span style="height:74%"></span>
+                    </div>
+                    <div class="showcase-lines"><i></i><i></i></div>
+                </div>
+
+                <div class="brand-features">
+                    <span class="brand-feature-chip"><i class="fa fa-shield"></i>{:__('Secure & reliable')}</span>
+                    <span class="brand-feature-chip"><i class="fa fa-puzzle-piece"></i>{:__('Extensible plugins')}</span>
+                    <span class="brand-feature-chip"><i class="fa fa-bolt"></i>{:__('Fast & efficient')}</span>
+                </div>
+            </div>
+
+            <div class="brand-bottom">
+                <span><i class="fa fa-lock"></i>&nbsp; {:__('Protected admin access')}</span>
+                <span class="brand-version">v{$site.version}</span>
+            </div>
+        </aside>
+
+        <div class="login-panel">
+            <div class="login-panel-head">
+                <span class="login-eyebrow">DASHBOARD</span>
+                <h1>{:__('Admin sign in')}</h1>
+                <p>{:__('Please enter your administrator credentials to continue')}</p>
+            </div>
+
+            <div class="login-form">
                     <img id="profile-img" class="profile-img-card" src="__CDN__/assets/img/avatar.png"/>
                     <p id="profile-name" class="profile-name-card"></p>
 
@@ -135,10 +791,10 @@
                         </div>
                         <!--@AdminLoginFormEnd-->
                     </form>
-                </div>
             </div>
         </div>
     </div>
+
 </div>
 {include file="common/script" /}
 </body>
