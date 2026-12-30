@@ -17,7 +17,6 @@ use think\View;
 
 class Install extends Command
 {
-
     /**
      * 最低PHP版本
      * @var string
@@ -65,7 +64,7 @@ class Install extends Command
         $username = $input->getOption('username');
         $password = $input->getOption('password');
 
-        $installLockFile = INSTALL_PATH . "install.lock";
+        $installLockFile = INSTALL_PATH . 'install.lock';
         if (is_file($installLockFile) && !$force) {
             throw new Exception("\nFastAdmin already installed!\nIf you need to reinstall again, use the parameter --force=true ");
         }
@@ -85,7 +84,7 @@ class Install extends Command
 
         \think\Cache::rm('__menu__');
 
-        $output->info("Install Successed!");
+        $output->info('Install Successed!');
     }
 
     /**
@@ -105,10 +104,14 @@ class Install extends Command
             Lang::load(INSTALL_PATH . 'zh-cn.php');
         }
 
-        $installLockFile = INSTALL_PATH . "install.lock";
+        $installLockFile = INSTALL_PATH . 'install.lock';
 
         if (is_file($installLockFile)) {
-            echo __('The system has been installed. If you need to reinstall, please remove %s first', 'install.lock');
+            $installedMsg = __('The system has been installed. If you need to reinstall, please remove %s first', 'install.lock');
+            if ($this->request->isPost()) {
+                return json(['code' => 0, 'msg' => $installedMsg, 'url' => null, 'data' => null]);
+            }
+            echo $installedMsg;
             exit;
         }
         $output = function ($code, $msg, $url = null, $data = null) {
@@ -116,23 +119,29 @@ class Install extends Command
         };
 
         if ($this->request->isPost()) {
-            $mysqlHostname = $this->request->post('mysqlHostname', '127.0.0.1');
-            $mysqlHostport = $this->request->post('mysqlHostport', '3306');
-            $hostArr = explode(':', $mysqlHostname);
-            if (count($hostArr) > 1) {
+            $mysqlHostname = trim((string)$this->request->post('mysqlHostname', '127.0.0.1'));
+            $mysqlHostport = trim((string)$this->request->post('mysqlHostport', '3306'));
+            if (preg_match('/^\[(.+)\]:(\d+)$/', $mysqlHostname, $matches)) {
+                $mysqlHostname = $matches[1];
+                $mysqlHostport = $matches[2];
+            } elseif (substr_count($mysqlHostname, ':') === 1) {
+                $hostArr = explode(':', $mysqlHostname);
                 $mysqlHostname = $hostArr[0];
                 $mysqlHostport = $hostArr[1];
             }
-            $mysqlUsername = $this->request->post('mysqlUsername', 'root');
-            $mysqlPassword = $this->request->post('mysqlPassword', '');
-            $mysqlDatabase = $this->request->post('mysqlDatabase', '');
-            $mysqlPrefix = $this->request->post('mysqlPrefix', 'fa_');
-            $adminUsername = $this->request->post('adminUsername', 'admin');
-            $adminPassword = $this->request->post('adminPassword', '');
-            $adminPasswordConfirmation = $this->request->post('adminPasswordConfirmation', '');
-            $adminEmail = $this->request->post('adminEmail', 'admin@example.com');
-            $siteName = $this->request->post('siteName', __('My Website'));
+            $mysqlUsername = trim((string)$this->request->post('mysqlUsername', 'root'));
+            $mysqlPassword = (string)$this->request->post('mysqlPassword', '');
+            $mysqlDatabase = trim((string)$this->request->post('mysqlDatabase', ''));
+            $mysqlPrefix = trim((string)$this->request->post('mysqlPrefix', 'fa_'));
+            $adminUsername = trim((string)$this->request->post('adminUsername', 'admin'));
+            $adminPassword = (string)$this->request->post('adminPassword', '');
+            $adminPasswordConfirmation = (string)$this->request->post('adminPasswordConfirmation', '');
+            $adminEmail = trim((string)$this->request->post('adminEmail', 'admin@admin.com'));
+            $siteName = trim((string)$this->request->post('siteName', __('My Website')));
 
+            if ($mysqlHostport === '' || !ctype_digit($mysqlHostport) || (int)$mysqlHostport < 1 || (int)$mysqlHostport > 65535) {
+                return $output(0, __('Please input correct port'));
+            }
             if ($adminPassword !== $adminPasswordConfirmation) {
                 return $output(0, __('The two passwords you entered did not match'));
             }
@@ -140,9 +149,8 @@ class Install extends Command
             $adminName = '';
             try {
                 $adminName = $this->installation($mysqlHostname, $mysqlHostport, $mysqlDatabase, $mysqlUsername, $mysqlPassword, $mysqlPrefix, $adminUsername, $adminPassword, $adminEmail, $siteName);
-            } catch (\PDOException $e) {
-                throw new Exception($e->getMessage());
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
+                // AJAX 安装接口统一返回 JSON，避免框架异常页（含堆栈）被当作纯文本插入页面
                 return $output(0, $e->getMessage());
             }
             return $output(1, __('Install Successed'), null, ['adminName' => $adminName]);
@@ -153,7 +161,25 @@ class Install extends Command
         } catch (\Exception $e) {
             $errInfo = $e->getMessage();
         }
-        return $this->view->fetch(INSTALL_PATH . "install.html", ['errInfo' => $errInfo]);
+
+        $dbConfig = [];
+        $envFile = ROOT_PATH . '.env';
+        $pdoOk = extension_loaded('PDO') && extension_loaded('pdo_mysql');
+        $permOk = is_really_writable(APP_PATH . 'database.php') && (!file_exists($envFile) || is_really_writable($envFile));
+        $resOk = is_dir(ROOT_PATH . 'thinkphp') && is_dir(ROOT_PATH . 'vendor') && is_dir(ROOT_PATH . 'public' . DS . 'assets' . DS . 'libs');
+        $checks = [
+            ['label' => __('PHP version'), 'value' => PHP_VERSION, 'ok' => version_compare(PHP_VERSION, $this->minPhpVersion, '>=')],
+            ['label' => __('PDO / MySQL extension'), 'value' => $pdoOk ? __('Pass') : __('Abnormal'), 'ok' => $pdoOk],
+            ['label' => __('Config permission'), 'value' => $permOk ? __('Writable') : __('Not writable'), 'ok' => $permOk],
+            ['label' => __('Core resources'), 'value' => $resOk ? __('Complete') : __('Missing'), 'ok' => $resOk],
+        ];
+
+        return $this->view->fetch(INSTALL_PATH . 'install.html', [
+            'errInfo'    => $errInfo,
+            'checks'     => $checks,
+            'dbConfig'   => $dbConfig,
+            'version'    => (string)config('fastadmin.version'),
+        ]);
     }
 
     /**
@@ -163,26 +189,38 @@ class Install extends Command
     {
         $this->checkenv();
 
-        if ($mysqlDatabase == '') {
+        if ($mysqlDatabase == '' || !preg_match('/^[a-zA-Z0-9_]{1,64}$/', $mysqlDatabase)) {
             throw new Exception(__('Please input correct database'));
         }
-        if (!preg_match("/^\w{3,12}$/", $adminUsername)) {
+        if (!preg_match('/^[a-zA-Z0-9.\-\[\]:]+$/', (string)$mysqlHostname)) {
+            throw new Exception(__('Please input correct hostname'));
+        }
+        if ($mysqlHostport !== '' && (!is_numeric($mysqlHostport) || (int)$mysqlHostport < 1 || (int)$mysqlHostport > 65535)) {
+            throw new Exception(__('Please input correct port'));
+        }
+        if (!preg_match('/^[a-zA-Z0-9_]{0,20}$/', (string)$mysqlPrefix)) {
+            throw new Exception(__('Table prefix can only contain letters, numbers and underscores'));
+        }
+        if (!preg_match("/^\w{3,30}$/", $adminUsername)) {
             throw new Exception(__('Please input correct username'));
         }
-        if (!preg_match("/^[\S]{6,16}$/", $adminPassword)) {
+        if (!preg_match("/^[\S]{6,30}$/", $adminPassword)) {
             throw new Exception(__('Please input correct password'));
+        }
+        if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception(__('Please input correct email'));
         }
         $weakPasswordArr = ['123456', '12345678', '123456789', '654321', '111111', '000000', 'password', 'qwerty', 'abc123', '1qaz2wsx'];
         if (in_array($adminPassword, $weakPasswordArr)) {
             throw new Exception(__('Password is too weak'));
         }
-        if ($siteName == '' || preg_match("/fast" . "admin/i", $siteName)) {
+        if ($siteName == '' || preg_match('/fast' . 'admin/i', $siteName)) {
             throw new Exception(__('Please input correct website'));
         }
 
         $sql = file_get_contents(INSTALL_PATH . 'fastadmin.sql');
 
-        $sql = str_replace("`fa_", "`{$mysqlPrefix}", $sql);
+        $sql = str_replace('`fa_', "`{$mysqlPrefix}", $sql);
 
         // 先尝试能否自动创建数据库
         $config = Config::get('database');
@@ -203,7 +241,7 @@ class Install extends Command
             ]);
 
             // 查询一次SQL,判断连接是否正常
-            $instance->execute("SELECT 1");
+            $instance->execute('SELECT 1');
 
             // 调用原生PDO对象进行批量查询
             $instance->getPdo()->exec($sql);
@@ -225,9 +263,10 @@ class Install extends Command
         $envText = @file_get_contents($envFile);
 
         $callback = function ($matches) use ($mysqlHostname, $mysqlHostport, $mysqlUsername, $mysqlPassword, $mysqlDatabase, $mysqlPrefix) {
-            $field = "mysql" . ucfirst($matches[1]);
-            $replace = $$field;
-            return "{$matches[1]} = {$replace}";
+            $field = 'mysql' . ucfirst($matches[1]);
+            $replace = (string)$$field;
+            // .env 由 parse_ini_file 解析，加双引号并转义防止 #、;、引号等特殊字符截断配置
+            return $matches[1] . ' = "' . addcslashes($replace, '\\"') . '"';
         };
         $envText = preg_replace_callback("/(hostname|database|username|password|hostport|prefix)\s*=\s*(.*)/", $callback, $envText);
 
@@ -252,7 +291,7 @@ class Install extends Command
         $avatar = '/assets/img/avatar.png';
         // 变更默认管理员密码
         $adminPassword = $adminPassword ?: Random::alnum(8);
-        $adminEmail = $adminEmail ?: "admin@example.com";
+        $adminEmail = $adminEmail ?: 'admin@example.com';
         $newSalt = substr(md5(uniqid(true)), 0, 6);
         $newPassword = md5(md5($adminPassword) . $newSalt);
         $data = ['username' => $adminUsername, 'email' => $adminEmail, 'avatar' => $avatar, 'password' => $newPassword, 'salt' => $newSalt];
@@ -275,7 +314,7 @@ class Install extends Command
             $instance->name('config')->where('name', 'name')->update(['value' => $siteName]);
             $siteConfigFile = CONF_PATH . 'extra' . DS . 'site.php';
             $siteConfig = include $siteConfigFile;
-            $configList = $instance->name("config")->select();
+            $configList = $instance->name('config')->select();
             foreach ($configList as $k => $value) {
                 if (in_array($value['type'], ['selects', 'checkbox', 'images', 'files'])) {
                     $value['value'] = is_array($value['value']) ? $value['value'] : explode(',', $value['value']);
@@ -289,7 +328,7 @@ class Install extends Command
             file_put_contents($siteConfigFile, '<?php' . "\n\nreturn " . var_export_short($siteConfig) . ";\n");
         }
 
-        $installLockFile = INSTALL_PATH . "install.lock";
+        $installLockFile = INSTALL_PATH . 'install.lock';
         //检测能否成功写入lock文件
         $result = @file_put_contents($installLockFile, 1);
         if (!$result) {
@@ -300,7 +339,6 @@ class Install extends Command
             //删除安装脚本
             @unlink(ROOT_PATH . 'public' . DS . 'install.php');
         } catch (\Exception $e) {
-
         }
 
         return $adminName;
@@ -322,10 +360,10 @@ class Install extends Command
         $dbConfigFile = APP_PATH . 'database.php';
 
         if (version_compare(PHP_VERSION, $this->minPhpVersion, '<')) {
-            throw new Exception(__("The current PHP %s is too low, please use PHP %s or higher", PHP_VERSION, $this->minPhpVersion));
+            throw new Exception(__('The current PHP %s is too low, please use PHP %s or higher', PHP_VERSION, $this->minPhpVersion));
         }
-        if (!extension_loaded("PDO")) {
-            throw new Exception(__("PDO is not currently installed and cannot be installed"));
+        if (!extension_loaded('PDO')) {
+            throw new Exception(__('PDO is not currently installed and cannot be installed'));
         }
         if (!is_really_writable($dbConfigFile)) {
             throw new Exception(__('The current permissions are insufficient to write the configuration file application/database.php'));

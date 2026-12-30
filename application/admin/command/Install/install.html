@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -8,309 +8,1048 @@
     <meta name="renderer" content="webkit">
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            background: #f1f6fd;
             margin: 0;
             padding: 0;
-            line-height: 1.5;
+            min-height: 100vh;
+            line-height: 1.6;
+            color: #334155;
+            background-color: #f5f7fc;
+            background-image:
+                radial-gradient(680px 340px at 12% -6%, rgba(79, 70, 229, 0.09), transparent 65%),
+                radial-gradient(620px 320px at 92% 4%, rgba(14, 165, 233, 0.08), transparent 65%);
+            background-repeat: no-repeat;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
 
         body, input, button {
-            font-family: 'Source Sans Pro', 'Helvetica Neue', Helvetica, 'Microsoft Yahei', Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
             font-size: 14px;
-            color: #7E96B3;
-        }
-
-        .container {
-            max-width: 480px;
-            margin: 0 auto;
-            padding: 20px;
-            text-align: center;
         }
 
         a {
-            color: #4e73df;
+            color: #4f46e5;
             text-decoration: none;
         }
 
         a:hover {
+            color: #4338ca;
             text-decoration: underline;
         }
 
-        h1 {
-            margin-top: 0;
-            margin-bottom: 10px;
+        .page-wrap {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 44px 20px 56px;
         }
 
-        h2 {
-            font-size: 28px;
-            font-weight: normal;
-            color: #3C5675;
-            margin-bottom: 0;
-            margin-top: 0;
+        .install-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
         }
 
-        form {
-            margin-top: 40px;
+        .brand-mark {
+            flex: 0 0 auto;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            box-shadow: 0 12px 26px -12px rgba(79, 70, 229, 0.6);
         }
 
-        .form-group {
-            margin-bottom: 20px;
+        .brand-mark svg {
+            width: 30px;
+            height: 34px;
         }
 
-        .form-group .form-field:first-child input {
-            border-top-left-radius: 4px;
-            border-top-right-radius: 4px;
+        .brand-text h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 650;
+            line-height: 1.3;
+            letter-spacing: -0.02em;
+            color: #0f172a;
         }
 
-        .form-group .form-field:last-child input {
-            border-bottom-left-radius: 4px;
-            border-bottom-right-radius: 4px;
-        }
-
-        .form-field input {
-            background: #fff;
-            margin: 0 0 2px;
-            border: 2px solid transparent;
-            transition: background 0.2s, border-color 0.2s, color 0.2s;
-            width: 100%;
-            padding: 15px 15px 15px 180px;
-            box-sizing: border-box;
-        }
-
-        .form-field input:focus {
-            border-color: #4e73df;
-            background: #fff;
-            color: #444;
-            outline: none;
-        }
-
-        .form-field label {
-            float: left;
-            width: 160px;
-            text-align: right;
-            margin-right: -160px;
+        .version-tag {
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 8px;
+            padding: 2px 9px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.6;
+            color: #4f46e5;
+            background: #eef2ff;
+            border-radius: 999px;
             position: relative;
-            margin-top: 15px;
-            font-size: 14px;
-            pointer-events: none;
-            opacity: 0.7;
+            top: -2px;
         }
 
-        button, .btn {
-            background: #3C5675;
+        .brand-text p {
+            margin: 0;
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+        .install-card {
+            background: #fff;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            border-radius: 20px;
+            box-shadow: 0 24px 60px -32px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.03);
+            overflow: hidden;
+        }
+
+        .card-body {
+            padding: 28px 32px 4px;
+        }
+
+        /* 环境检测面板 */
+        .env-panel {
+            margin-bottom: 24px;
+            padding: 16px 18px;
+            border: 1px solid #eef2f7;
+            border-radius: 14px;
+            background: #f8fafc;
+        }
+
+        .env-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .env-panel-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .env-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #059669;
+        }
+
+        .env-status-pill::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .env-status-pill.is-fail {
+            color: #dc2626;
+        }
+
+        .env-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 20px;
+        }
+
+        .env-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12.5px;
+        }
+
+        .env-item-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #475569;
+        }
+
+        .env-item-label svg {
+            flex: 0 0 auto;
+            width: 14px;
+            height: 14px;
+            color: #10b981;
+        }
+
+        .env-item.is-fail .env-item-label svg {
+            color: #ef4444;
+        }
+
+        .env-item-value {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .env-item.is-fail .env-item-value {
+            color: #dc2626;
+            font-weight: 500;
+        }
+
+        /* 提示框 */
+        .notice {
+            position: relative;
+            margin-bottom: 20px;
+            padding: 13px 16px 13px 44px;
+            border: 1px solid transparent;
+            border-radius: 12px;
+            font-size: 13.5px;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .notice-danger {
+            color: #b91c1c;
+            background: #fef2f2;
+            border-color: #fee2e2;
+        }
+
+        .notice-danger::before {
+            content: "!";
+            position: absolute;
+            left: 15px;
+            top: 13px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ef4444;
             color: #fff;
-            border: 0;
-            font-weight: bold;
-            border-radius: 4px;
-            cursor: pointer;
-            padding: 15px 30px;
-            -webkit-appearance: none;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 20px;
+            text-align: center;
         }
 
-        button[disabled] {
-            opacity: 0.5;
+        .notice-success {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 18px;
+            color: #065f46;
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .notice-success::before {
+            content: "✓";
+            flex: 0 0 auto;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #10b981;
+            color: #fff;
+            font-size: 15px;
+            line-height: 26px;
+            text-align: center;
+        }
+
+        /* 分区表单 */
+        .form-section {
+            padding: 4px 0 26px;
+            margin: 0;
+            border: 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .form-section + .form-section {
+            padding-top: 24px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .section-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 24px;
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .section-sub {
+            margin-left: auto;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 18px 20px;
+        }
+
+        .col-5 { grid-column: span 5; }
+        .col-6 { grid-column: span 6; }
+        .col-7 { grid-column: span 7; }
+        .col-12 { grid-column: span 12; }
+
+        .field label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+        }
+
+        .field label .req {
+            margin-left: 3px;
+            color: #ef4444;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .field input {
+            width: 100%;
+            height: 44px;
+            margin: 0;
+            padding: 10px 14px;
+            font-size: 14px;
+            line-height: 22px;
+            color: #0f172a;
+            background: #fff;
+            border: 1px solid #dfe5ef;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .field input::placeholder {
+            color: #a5b0c0;
+        }
+
+        .field input:hover:not(:focus):not([disabled]) {
+            border-color: #cbd5e1;
+        }
+
+        .field input:focus {
+            border-color: #818cf8;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .field input[disabled] {
+            color: #94a3b8;
+            background: #f8fafc;
+            cursor: not-allowed;
+        }
+
+        .input-wrap.has-toggle input {
+            padding-right: 44px;
+        }
+
+        .toggle-pwd {
+            position: absolute;
+            top: 50%;
+            right: 8px;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #94a3b8;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toggle-pwd:hover {
+            color: #4f46e5;
+            background: #f1f5f9;
+        }
+
+        .toggle-pwd svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .toggle-pwd .icon-eye-off { display: none; }
+        .toggle-pwd.is-visible .icon-eye { display: none; }
+        .toggle-pwd.is-visible .icon-eye-off { display: block; }
+
+        .field-hint {
+            margin-top: 6px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #94a3b8;
+        }
+
+        .field.has-error input {
+            border-color: #f87171 !important;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.08);
+        }
+
+        /* 密码强度条 */
+        .strength-meter {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .strength-seg {
+            flex: 1;
+            height: 3px;
+            border-radius: 999px;
+            background: #eef2f7;
+            transition: background-color 0.2s ease;
+        }
+
+        .strength-text {
+            flex: 0 0 auto;
+            min-width: 22px;
+            font-size: 11px;
+            color: #94a3b8;
+            text-align: right;
+        }
+
+        .strength-meter[data-score="1"] .strength-seg:nth-child(-n+1) { background: #ef4444; }
+        .strength-meter[data-score="2"] .strength-seg:nth-child(-n+2) { background: #f59e0b; }
+        .strength-meter[data-score="3"] .strength-seg:nth-child(-n+3) { background: #10b981; }
+
+        /* 底部操作栏 */
+        .form-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 0;
+            padding: 20px 32px;
+            background: #fafbfe;
+            border-top: 1px solid #f1f5f9;
+            border-radius: 0 0 20px 20px;
+        }
+
+        .footer-tip {
+            font-size: 12.5px;
+            color: #94a3b8;
         }
 
         .form-buttons {
-            height: 52px;
-            line-height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-left: auto;
         }
 
-        .form-buttons .btn {
-            margin-right: 5px;
-        }
-
-        #error, .error, #success, .success, #warmtips, .warmtips {
-            background: #D83E3E;
-            color: #fff;
-            padding: 15px 20px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-        }
-
-        #success {
-            background: #3C5675;
-        }
-
-        #error a, .error a {
-            color: white;
-            text-decoration: underline;
-        }
-
-        #warmtips {
-            background: #ffcdcd;
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 120px;
+            height: 44px;
+            padding: 10px 24px;
+            border: 1px solid transparent;
+            border-radius: 11px;
             font-size: 14px;
-            color: #e74c3c;
+            font-weight: 500;
+            line-height: 22px;
+            cursor: pointer;
+            text-decoration: none !important;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+            -webkit-appearance: none;
+            appearance: none;
         }
 
-        #warmtips a {
-            background: #ffffff7a;
+        .btn-primary {
+            color: #fff;
+            background: #4f46e5;
+            border-color: #4f46e5;
+            box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.55);
+        }
+
+        .btn-primary:hover:not([disabled]) {
+            color: #fff;
+            background: #4338ca;
+            border-color: #4338ca;
+            box-shadow: 0 10px 22px -8px rgba(67, 56, 202, 0.6);
+        }
+
+        .btn-outline {
+            color: #334155;
+            background: #fff;
+            border-color: #dfe5ef;
+        }
+
+        .btn-outline:hover {
+            color: #4f46e5;
+            background: #f8faff;
+            border-color: rgba(79, 70, 229, 0.3);
+        }
+
+        .btn[disabled] {
+            cursor: not-allowed;
+            opacity: 0.65;
+            box-shadow: none;
+        }
+
+        .btn.is-loading::before {
+            content: "";
+            width: 15px;
+            height: 15px;
+            margin-right: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: install-spin 0.8s linear infinite;
+        }
+
+        @keyframes install-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 安装成功安全提示 */
+        #warmtips {
+            margin-top: 16px;
+            padding: 16px 18px;
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            background: #fffbeb;
+            color: #92400e;
+            font-size: 13px;
+            line-height: 1.65;
+            text-align: left;
+        }
+
+        #warmtips .admin-url-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        #warmtips .admin-url-row a {
+            flex: 1;
             display: block;
-            height: 30px;
-            line-height: 30px;
-            margin-top: 10px;
-            color: #e21a1a;
-            border-radius: 3px;
+            padding: 9px 12px;
+            color: #4f46e5;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            font-family: SFMono-Regular, Consolas, "Liberation Mono", monospace;
+            font-size: 12.5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #warmtips .copy-btn {
+            flex: 0 0 auto;
+            min-width: auto;
+            height: 38px;
+            padding: 7px 13px;
+            font-size: 12.5px;
+        }
+
+        .success-desc {
+            margin-top: 14px;
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+        .page-footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        @media (max-width: 640px) {
+            .page-wrap { padding: 26px 14px 36px; }
+            .brand-mark { width: 48px; height: 48px; border-radius: 14px; }
+            .brand-text h1 { font-size: 20px; }
+            .brand-text p { font-size: 12.5px; }
+            .card-body { padding: 20px 20px 0; }
+            .env-grid { grid-template-columns: 1fr; gap: 8px; }
+            .col-5, .col-6, .col-7 { grid-column: span 12; }
+            .section-sub { display: none; }
+            .form-footer {
+                flex-direction: column;
+                align-items: stretch;
+                margin: 0;
+                padding: 18px 20px;
+            }
+            .footer-tip { text-align: center; }
+            .form-buttons { width: 100%; }
+            .form-buttons .btn { flex: 1; }
+            #warmtips .admin-url-row { flex-wrap: wrap; }
+            #warmtips .admin-url-row a { flex-basis: 100%; }
         }
     </style>
 </head>
 
 <body>
-<div class="container">
-    <h1>
-        <svg width="80px" height="96px" viewBox="0 0 768 830" version="1.1" xmlns="http://www.w3.org/2000/svg"
-             xmlns:xlink="http://www.w3.org/1999/xlink">
-            <g id="logo" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
-                <path d="M64.433651,605.899968 C20.067302,536.265612 0,469.698785 0,389.731348 C0,174.488668 171.922656,0 384,0 C596.077344,0 768,174.488668 768,389.731348 C768,469.698785 747.932698,536.265612 703.566349,605.899968 C614.4,753.480595 441.6,870.4 384,870.4 C326.4,870.4 153.6,753.480595 64.433651,605.899968 L64.433651,605.899968 Z"
-                      id="body" fill="#4e73df"></path>
-                <path d="M429.648991,190.816 L430.160991,190.816 L429.648991,190.816 L429.648991,190.816 Z M429.648991,156 L427.088991,156 C419.408991,157.024 411.728991,160.608 404.560991,168.8 L403.024991,170.848 L206.928991,429.92 C198.736991,441.184 197.712991,453.984 204.368991,466.784 C210.512991,478.048 222.288991,485.728 235.600991,485.728 L336.464991,486.24 L304.208991,673.632 C301.648991,689.504 310.352991,705.376 325.200991,712.032 C329.808991,714.08 334.416991,714.592 339.536991,714.592 C349.776991,714.592 358.992991,709.472 366.160991,700.256 L561.744991,419.168 C569.936991,407.904 570.960991,395.104 564.304991,382.304 C557.648991,369.504 547.408991,363.36 533.072991,363.36 L432.208991,363.36 L463.952991,199.008 C464.464991,196.448 464.976991,193.376 464.976991,190.816 C464.976991,171.872 449.104991,156 431.184991,156 L429.648991,156 L429.648991,156 Z"
-                      id="flash" fill="#FFFFFF"></path>
-            </g>
-        </svg>
-    </h1>
-    <h2>{:__('Installing FastAdmin')}</h2>
-    <div>
+<div class="page-wrap">
+    <div class="install-header">
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 768 830" version="1.1" xmlns="http://www.w3.org/2000/svg">
+                <path d="M429.648991,156 L427.088991,156 C419.408991,157.024 411.728991,160.608 404.560991,168.8 L403.024991,170.848 L206.928991,429.92 C198.736991,441.184 197.712991,453.984 204.368991,466.784 C210.512991,478.048 222.288991,485.728 235.600991,485.728 L336.464991,486.24 L304.208991,673.632 C301.648991,689.504 310.352991,705.376 325.200991,712.032 C329.808991,714.08 334.416991,714.592 339.536991,714.592 C349.776991,714.592 358.992991,709.472 366.160991,700.256 L561.744991,419.168 C569.936991,407.904 570.960991,395.104 564.304991,382.304 C557.648991,369.504 547.408991,363.36 533.072991,363.36 L432.208991,363.36 L463.952991,199.008 C464.464991,196.448 464.976991,193.376 464.976991,190.816 C464.976991,171.872 449.104991,156 431.184991,156 L429.648991,156 Z" fill="#FFFFFF"></path>
+            </svg>
+        </div>
+        <div class="brand-text">
+            <h1>{:__('Installing FastAdmin')}<span class="version-tag">v{$version|htmlentities}</span></h1>
+            <p>{:__('Configure your database connection, administrator account and basic site info to complete installation')}</p>
+        </div>
+    </div>
 
-        <form method="post">
-            {if $errInfo}
-            <div class="error">
-                {$errInfo}
+    <div class="install-card">
+        <form method="post" action="" novalidate>
+            <div class="card-body">
+                {if $errInfo}
+                <div class="error notice notice-danger">{$errInfo|htmlentities}</div>
+                {/if}
+
+                <div id="env-panel" class="env-panel">
+                    <div class="env-panel-head">
+                        <span class="env-panel-title">{:__('Environment check')}</span>
+                        <span class="env-status-pill{if $errInfo} is-fail{/if}">{$errInfo ? __('Abnormal') : __('Pass')}</span>
+                    </div>
+                    <div class="env-grid">
+                        {foreach $checks as $item}
+                        <div class="env-item{if !$item.ok} is-fail{/if}">
+                            <span class="env-item-label">
+                                {if $item.ok}
+                                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                                {else /}
+                                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+                                {/if}
+                                {$item.label|htmlentities}
+                            </span>
+                            <span class="env-item-value">{$item.value|htmlentities}</span>
+                        </div>
+                        {/foreach}
+                    </div>
+                </div>
+
+                <div id="error" class="notice notice-danger" style="display:none"></div>
+
+                <div class="form-group form-section">
+                    <div class="section-head">
+                        <span class="section-num">1</span>
+                        <span class="section-title">{:__('Database settings')}</span>
+                        <span class="section-sub">{:__('Host port hint')}</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field col-6">
+                            <label for="mysqlHostname">{:__('Mysql Hostname')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="mysqlHostname" name="mysqlHostname" value="{$dbConfig.hostname|default='127.0.0.1'|htmlentities}" required="">
+                            </div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="mysqlHostport">{:__('Mysql Hostport')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="number" id="mysqlHostport" name="mysqlHostport" value="{$dbConfig.hostport|default='3306'|htmlentities}" min="1" max="65535" required="">
+                            </div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="mysqlDatabase">{:__('Mysql Database')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="mysqlDatabase" name="mysqlDatabase" value="{$dbConfig.database|default=''|htmlentities}" placeholder="" required="">
+                            </div>
+                            <div class="field-hint">{:__('Database name hint')}</div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="mysqlPrefix">{:__('Mysql Prefix')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="mysqlPrefix" name="mysqlPrefix" value="{$dbConfig.prefix|default='fa_'|htmlentities}">
+                            </div>
+                            <div class="field-hint">{:__('Table prefix hint')}</div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="mysqlUsername">{:__('Mysql Username')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="mysqlUsername" name="mysqlUsername" value="{$dbConfig.username|default='root'|htmlentities}" required="" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="mysqlPassword">{:__('Mysql Password')}</label>
+                            <div class="input-wrap has-toggle">
+                                <input type="password" id="mysqlPassword" name="mysqlPassword" placeholder="{:__('No password, leave blank')}" autocomplete="new-password">
+                                <button type="button" class="toggle-pwd" data-target="#mysqlPassword" aria-label="{:__('Show password')}" title="{:__('Show password')}">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group form-section">
+                    <div class="section-head">
+                        <span class="section-num">2</span>
+                        <span class="section-title">{:__('Admin account')}</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field col-6">
+                            <label for="adminUsername">{:__('Admin Username')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="adminUsername" name="adminUsername" value="admin" required="" autocomplete="off">
+                            </div>
+                            <div class="field-hint">{:__('3-30 letters, numbers or underscores')}</div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="adminEmail">{:__('Admin Email')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="email" id="adminEmail" name="adminEmail" value="admin@admin.com" required="" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="adminPassword">{:__('Admin Password')}<span class="req">*</span></label>
+                            <div class="input-wrap has-toggle">
+                                <input type="password" id="adminPassword" name="adminPassword" required="" autocomplete="new-password">
+                                <button type="button" class="toggle-pwd" data-target="#adminPassword" aria-label="{:__('Show password')}" title="{:__('Show password')}">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                </button>
+                            </div>
+                            <div class="strength-meter" id="strength-meter" data-score="0">
+                                <span class="strength-seg"></span>
+                                <span class="strength-seg"></span>
+                                <span class="strength-seg"></span>
+                                <span class="strength-text" id="strength-text"></span>
+                            </div>
+                        </div>
+                        <div class="field col-6">
+                            <label for="adminPasswordConfirmation">{:__('Repeat Password')}<span class="req">*</span></label>
+                            <div class="input-wrap has-toggle">
+                                <input type="password" id="adminPasswordConfirmation" name="adminPasswordConfirmation" required="" autocomplete="new-password">
+                                <button type="button" class="toggle-pwd" data-target="#adminPasswordConfirmation" aria-label="{:__('Show password')}" title="{:__('Show password')}">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-12" style="margin-top:-8px;">
+                            <div class="field-hint">{:__('6-30 characters, spaces not allowed')}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group form-section" style="border-bottom:0;">
+                    <div class="section-head">
+                        <span class="section-num">3</span>
+                        <span class="section-title">{:__('Site information')}</span>
+                    </div>
+                    <div class="form-grid">
+                        <div class="field col-12">
+                            <label for="siteName">{:__('Website')}<span class="req">*</span></label>
+                            <div class="input-wrap">
+                                <input type="text" id="siteName" name="siteName" value="{:__('My Website')}" required="">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="result-area" style="display:none;padding-bottom:26px;">
+                    <div id="success" class="notice notice-success" style="display:none"></div>
+                    <div class="success-desc">{:__('After installation tip')}</div>
+                    <div id="warmtips" style="display:none"></div>
+                </div>
             </div>
-            {/if}
-            <div id="error" style="display:none"></div>
-            <div id="success" style="display:none"></div>
-            <div id="warmtips" style="display:none"></div>
 
-            <div class="form-group">
-                <div class="form-field">
-                    <label>{:__('Mysql Hostname')}</label>
-                    <input type="text" name="mysqlHostname" value="127.0.0.1" required="">
+            <div class="form-footer">
+                <div class="footer-tip" id="footer-tip">{:__('During installation, please do not refresh or close this page')}</div>
+                <div class="form-buttons">
+                    <button type="submit" class="btn btn-primary" {:$errInfo?'disabled':''}>{:__('Install now')}</button>
                 </div>
-
-                <div class="form-field">
-                    <label>{:__('Mysql Database')}</label>
-                    <input type="text" name="mysqlDatabase" value="" required="">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Mysql Username')}</label>
-                    <input type="text" name="mysqlUsername" value="root" required="">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Mysql Password')}</label>
-                    <input type="password" name="mysqlPassword">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Mysql Prefix')}</label>
-                    <input type="text" name="mysqlPrefix" value="fa_">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Mysql Hostport')}</label>
-                    <input type="number" name="mysqlHostport" value="3306">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="form-field">
-                    <label>{:__('Admin Username')}</label>
-                    <input name="adminUsername" value="admin" required=""/>
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Admin Email')}</label>
-                    <input name="adminEmail" value="admin@admin.com" required="">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Admin Password')}</label>
-                    <input type="password" name="adminPassword" required="">
-                </div>
-
-                <div class="form-field">
-                    <label>{:__('Repeat Password')}</label>
-                    <input type="password" name="adminPasswordConfirmation" required="">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <div class="form-field">
-                    <label>{:__('Website')}</label>
-                    <input type="text" name="siteName" value="{:__('My Website')}" required=""/>
-                </div>
-
-            </div>
-
-            <div class="form-buttons">
-                <!--@formatter:off-->
-                <button type="submit" {:$errInfo?'disabled':''}>{:__('Install now')}</button>
-                <!--@formatter:on-->
             </div>
         </form>
-
-        <!-- jQuery -->
-        <script src="__ROOT__/assets/libs/jquery/dist/jquery.min.js"></script>
-
-        <script>
-            $(function () {
-                $('form :input:first').select();
-
-                $('form').on('submit', function (e) {
-                    e.preventDefault();
-                    var form = this;
-                    var $error = $("#error");
-                    var $success = $("#success");
-                    var $button = $(this).find('button')
-                        .text("{:__('Installing')}")
-                        .prop('disabled', true);
-                    $.ajax({
-                        url: "",
-                        type: "POST",
-                        dataType: "json",
-                        data: $(this).serialize(),
-                        success: function (ret) {
-                            if (ret.code == 1) {
-                                var data = ret.data;
-                                $error.hide();
-                                $(".form-group", form).remove();
-                                $button.remove();
-                                $("#success").text(ret.msg).show();
-
-                                $buttons = $(".form-buttons", form);
-                                $("<a class='btn' href='./'>{:__('Home')}</a>").appendTo($buttons);
-
-                                if (typeof data.adminName !== 'undefined') {
-                                    var url = location.href.replace(/install\.php/, data.adminName);
-                                    $("#warmtips").html("{:__('Security tips')}" + '<a href="' + url + '">' + url + '</a>').show();
-                                    $('<a class="btn" href="' + url + '" id="btn-admin" style="background:#4e73df">' + "{:__('Dashboard')}" + '</a>').appendTo($buttons);
-                                }
-                                localStorage.setItem("fastep", "installed");
-                            } else {
-                                $error.show().text(ret.msg);
-                                $button.prop('disabled', false).text("{:__('Install now')}");
-                                $("html,body").animate({
-                                    scrollTop: 0
-                                }, 500);
-                            }
-                        },
-                        error: function (xhr) {
-                            $error.show().text(xhr.responseText);
-                            $button.prop('disabled', false).text("{:__('Install now')}");
-                            $("html,body").animate({
-                                scrollTop: 0
-                            }, 500);
-                        }
-                    });
-                    return false;
-                });
-            });
-        </script>
     </div>
+
 </div>
+
+<script src="__ROOT__/assets/libs/jquery/dist/jquery.min.js"></script>
+<script>
+    $(function () {
+        var $form = $('form');
+        var $error = $('#error');
+        var $success = $('#success');
+        var $warmtips = $('#warmtips');
+        var $button = $form.find('button[type="submit"]');
+        var i18n = {
+            installing: "{:__('Installing, please wait...')}",
+            installNow: "{:__('Install now')}",
+            mismatch: "{:__('The two passwords you entered did not match')}",
+            database: "{:__('Please input correct database')}",
+            username: "{:__('Please input correct username')}",
+            password: "{:__('Please input correct password')}",
+            weakPassword: "{:__('Password is too weak')}",
+            email: "{:__('Please input correct email')}",
+            website: "{:__('Please input correct website')}",
+            port: "{:__('Please input correct port')}",
+            prefix: "{:__('Table prefix can only contain letters, numbers and underscores')}",
+            required: "{:__('Please fill in required fields')}",
+            failed: "{:__('Install request failed')}",
+            securityTips: "{:__('Security tips')}",
+            home: "{:__('Home')}",
+            dashboard: "{:__('Dashboard')}",
+            copy: "{:__('Copy link')}",
+            copied: "{:__('Copied')}",
+            weak: "{:__('Weak')}",
+            medium: "{:__('Medium')}",
+            strong: "{:__('Strong')}"
+        };
+
+        // 密码显隐切换
+        $('.toggle-pwd').on('click', function () {
+            var $btn = $(this);
+            var $input = $($btn.data('target'));
+            var show = $input.attr('type') === 'password';
+            $input.attr('type', show ? 'text' : 'password');
+            $btn.toggleClass('is-visible', show);
+        });
+
+        // 密码强度提示
+        $('#adminPassword').on('input', function () {
+            var val = $(this).val();
+            var score = 0;
+            var text = '';
+            if (val) {
+                if (val.length >= 6) score++;
+                if (val.length >= 10) score++;
+                if (/[A-Z]/.test(val) && /[a-z]/.test(val) && /\d/.test(val)) score++;
+                else if (/[^\w\s]/.test(val) && /\d/.test(val)) score++;
+                if (score > 3) score = 3;
+                text = score <= 1 ? i18n.weak : (score === 2 ? i18n.medium : i18n.strong);
+            }
+            $('#strength-meter').attr('data-score', score);
+            $('#strength-text').text(text);
+        });
+
+        // 输入地址带端口时自动拆分（如 127.0.0.1:3307）
+        $('#mysqlHostname').on('blur', function () {
+            var val = $(this).val().trim();
+            var m = val.match(/^([^:\[\]]+):(\d{1,5})$/);
+            if (m) {
+                $(this).val(m[1]);
+                $('#mysqlHostport').val(m[2]);
+            }
+        });
+
+        $form.find('input').on('input', function () {
+            $(this).closest('.field').removeClass('has-error');
+        });
+
+        function showError(msg, $field) {
+            $error.text(msg).show();
+            if ($field && $field.length) {
+                $field.closest('.field').addClass('has-error');
+                $field.trigger('focus');
+                var top = Math.max($field.offset().top - 160, 0);
+                $('html,body').stop().animate({ scrollTop: top }, 300);
+            } else {
+                $('html,body').stop().animate({ scrollTop: 0 }, 300);
+            }
+        }
+
+        function cleanErrorText(text) {
+            if (!text) return '';
+            var cleaned = String(text)
+                .replace(/<script[\s\S]*?<\/script>/gi, '')
+                .replace(/<style[\s\S]*?<\/style>/gi, '')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return cleaned.length > 300 ? cleaned.slice(0, 300) + '...' : cleaned;
+        }
+
+        function setLoading(loading) {
+            $button.prop('disabled', loading).toggleClass('is-loading', loading).text(loading ? i18n.installing : i18n.installNow);
+            $form.find('input').prop('disabled', loading);
+        }
+
+        function validateForm(data) {
+            var requiredMap = {
+                mysqlHostname: i18n.required,
+                mysqlHostport: i18n.port,
+                mysqlDatabase: i18n.database,
+                mysqlUsername: i18n.required,
+                adminUsername: i18n.username,
+                adminEmail: i18n.email,
+                adminPassword: i18n.password,
+                adminPasswordConfirmation: i18n.password,
+                siteName: i18n.website
+            };
+            for (var key in requiredMap) {
+                if (requiredMap.hasOwnProperty(key) && !$.trim(String(data[key] || ''))) {
+                    return { msg: requiredMap[key], input: $form.find('[name="' + key + '"]') };
+                }
+            }
+            var port = parseInt(data.mysqlHostport, 10);
+            if (!/^\d+$/.test(String(data.mysqlHostport)) || isNaN(port) || port < 1 || port > 65535) {
+                return { msg: i18n.port, input: $('#mysqlHostport') };
+            }
+            if (!/^[a-zA-Z0-9_]{1,64}$/.test(data.mysqlDatabase)) {
+                return { msg: i18n.database, input: $('#mysqlDatabase') };
+            }
+            if (!/^[a-zA-Z0-9_]{0,20}$/.test(data.mysqlPrefix)) {
+                return { msg: i18n.prefix, input: $('#mysqlPrefix') };
+            }
+            if (!/^\w{3,30}$/.test(data.adminUsername)) {
+                return { msg: i18n.username, input: $('#adminUsername') };
+            }
+            if (data.adminPassword !== data.adminPasswordConfirmation) {
+                return { msg: i18n.mismatch, input: $('#adminPasswordConfirmation') };
+            }
+            if (!/^[\S]{6,30}$/.test(data.adminPassword)) {
+                return { msg: i18n.password, input: $('#adminPassword') };
+            }
+            var weakList = ['123456', '12345678', '123456789', '654321', '111111', '000000', 'password', 'qwerty', 'abc123', '1qaz2wsx'];
+            if (weakList.indexOf(data.adminPassword) !== -1) {
+                return { msg: i18n.weakPassword, input: $('#adminPassword') };
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.adminEmail)) {
+                return { msg: i18n.email, input: $('#adminEmail') };
+            }
+            if (!data.siteName || /fastadmin/i.test(data.siteName)) {
+                return { msg: i18n.website, input: $('#siteName') };
+            }
+            return null;
+        }
+
+        function showSuccess(ret) {
+            var data = ret.data || {};
+            $form.find('.form-section, #env-panel, #error').hide();
+            $('#footer-tip').hide();
+            $('#result-area').show();
+            $button.remove();
+            $success.text(ret.msg).show();
+
+            if (typeof data.adminName !== 'undefined' && data.adminName) {
+                var adminUrl = /install\.php/.test(location.pathname)
+                    ? location.href.replace(/install\.php[^\/]*$/, data.adminName)
+                    : './' + data.adminName;
+                var safeDisplay = String(adminUrl);
+
+                var $desc = $('<div></div>').text(i18n.securityTips);
+                var $row = $('<div class="admin-url-row"></div>');
+                var $link = $('<a></a>').attr('href', adminUrl).attr('target', '_blank').attr('rel', 'noopener').text(safeDisplay);
+                var $copy = $('<button type="button" class="btn btn-outline copy-btn"></button>').text(i18n.copy);
+                $copy.on('click', function () {
+                    var done = function () {
+                        $copy.text(i18n.copied);
+                        setTimeout(function () { $copy.text(i18n.copy); }, 2000);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(safeDisplay).then(done);
+                    } else {
+                        var $tmp = $('<input type="text">').val(safeDisplay).appendTo('body').select();
+                        try { document.execCommand('copy'); done(); } catch (e) {}
+                        $tmp.remove();
+                    }
+                });
+                $row.append($link).append($copy);
+                $warmtips.empty().append($desc).append($row).show();
+
+                $('<a class="btn btn-primary" id="btn-admin"></a>')
+                    .attr('href', adminUrl)
+                    .text(i18n.dashboard)
+                    .prependTo($form.find('.form-buttons'));
+            }
+
+            $('<a class="btn btn-outline"></a>')
+                .attr('href', './')
+                .text(i18n.home)
+                .appendTo($form.find('.form-buttons'));
+
+            localStorage.setItem("fastep", "installed");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        $form.on('submit', function (e) {
+            e.preventDefault();
+            if ($button.prop('disabled')) return;
+
+            $error.hide();
+            $form.find('.field.has-error').removeClass('has-error');
+
+            var data = $form.serializeArray();
+            var payload = {};
+            $.each(data, function (_, item) { payload[item.name] = item.value; });
+
+            var invalid = validateForm(payload);
+            if (invalid) {
+                showError(invalid.msg, invalid.input);
+                return false;
+            }
+
+            var serialized = $form.serialize();
+            setLoading(true);
+
+            $.ajax({
+                url: location.href,
+                type: 'POST',
+                dataType: 'json',
+                data: serialized,
+                timeout: 180000,
+                success: function (ret) {
+                    if (ret && ret.code == 1) {
+                        showSuccess(ret);
+                    } else {
+                        setLoading(false);
+                        showError((ret && ret.msg) ? ret.msg : i18n.failed);
+                    }
+                },
+                error: function (xhr, status) {
+                    setLoading(false);
+                    var msg = '';
+                    try {
+                        var json = JSON.parse(xhr.responseText);
+                        if (json && json.msg) msg = String(json.msg);
+                    } catch (err) {}
+                    if (!msg) {
+                        msg = cleanErrorText(xhr.responseText);
+                        // 过滤掉框架异常页的长篇堆栈文本，避免淹没提示区域
+                        if (msg.length > 200 || !msg) {
+                            msg = i18n.failed + ' (HTTP ' + (xhr.status || status) + ')';
+                        }
+                    }
+                    showError(msg);
+                }
+            });
+            return false;
+        });
+
+        var $dbField = $('#mysqlDatabase');
+        if ($dbField.length && $(window).width() > 640) $dbField.select();
+    });
+</script>
 </body>
 </html>
