@@ -2,10 +2,10 @@
 
 namespace app\common\library;
 
-use think\Config;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Symfony\Component\HtmlSanitizer\Visitor\AttributeSanitizer\AttributeSanitizerInterface;
+use think\Config;
 
 /**
  * XSS 过滤类
@@ -66,6 +66,12 @@ class XssFilter
 
         if (!is_string($html)) {
             return $html;
+        }
+
+        // 纯文本（不含标签）直接返回，避免 HtmlSanitizer 将 @ + = " 等字符编码为 HTML 实体，
+        // 导致邮箱、URL 等字段校验失败或入库内容被转义
+        if (strpos($html, '<') === false) {
+            return str_replace("\0", '', $html);
         }
 
         self::loadConfig();
@@ -137,7 +143,7 @@ class XssFilter
             $whitelist[] = rtrim((string) $cdn, '/') . '/';
         }
 
-        $whitelist = array_filter($whitelist, static fn($v) => is_string($v) && $v !== '');
+        $whitelist = array_filter($whitelist, static fn ($v) => is_string($v) && $v !== '');
         self::$whitelist = array_values(array_unique($whitelist));
     }
 
