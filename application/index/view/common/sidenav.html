@@ -1,12 +1,21 @@
 <div class="sidebar-toggle"><i class="fa fa-bars"></i></div>
 <div class="sidenav" id="sidebar-nav">
+    {if $user}
+    <div class="sidenav-profile">
+        <span class="avatar-img sidenav-profile-avatar"><img src="{$user.avatar|htmlentities|cdnurl}" alt=""></span>
+        <div class="sidenav-profile-info">
+            <div class="sidenav-profile-name">{$user.nickname|htmlentities}</div>
+            <div class="sidenav-profile-desc">{$user.username|htmlentities}</div>
+        </div>
+    </div>
+    {/if}
     {:hook('user_sidenav_before')}
     <ul class="list-group">
         <li class="list-group-heading">{:__('Member center')}</li>
-        <li class="list-group-item {:check_nav_active('user/index')}"> <a href="{:url('user/index')}"><i class="fa fa-user-circle fa-fw"></i> {:__('User center')}</a> </li>
-        <li class="list-group-item {:check_nav_active('user/profile')}"> <a href="{:url('user/profile')}"><i class="fa fa-user-o fa-fw"></i> {:__('Profile')}</a> </li>
-        <li class="list-group-item {:check_nav_active('user/changepwd')}"> <a href="{:url('user/changepwd')}"><i class="fa fa-key fa-fw"></i> {:__('Change password')}</a> </li>
-        <li class="list-group-item {:check_nav_active('user/logout')}"> <a href="{:url('user/logout')}"><i class="fa fa-sign-out fa-fw"></i> {:__('Sign out')}</a> </li>
+        <li class="list-group-item {:check_nav_active('user/index')}"><a href="{:url('user/index')}"><i class="fa fa-th-large" aria-hidden="true"></i><span>{:__('User center')}</span></a></li>
+        <li class="list-group-item {:check_nav_active('user/profile')}"><a href="{:url('user/profile')}"><i class="fa fa-user-o" aria-hidden="true"></i><span>{:__('Profile')}</span></a></li>
+        <li class="list-group-item {:check_nav_active('user/changepwd')}"><a href="{:url('user/changepwd')}"><i class="fa fa-key" aria-hidden="true"></i><span>{:__('Change password')}</span></a></li>
+        <li class="list-group-item sidenav-logout {:check_nav_active('user/logout')}"><a href="{:url('user/logout')}"><i class="fa fa-sign-out" aria-hidden="true"></i><span>{:__('Sign out')}</span></a></li>
     </ul>
     {:hook('user_sidenav_after')}
 </div>

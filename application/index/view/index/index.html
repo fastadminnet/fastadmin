@@ -1,34 +1,98 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
+    <meta name="renderer" content="webkit">
     <title>{$site.name|htmlentities}</title>
-    <link rel="shortcut icon" href="__CDN__/assets/img/favicon.ico"/>
-    <link href="__CDN__/assets/css/index.css" rel="stylesheet">
+    <link rel="shortcut icon" href="__CDN__/assets/img/favicon.ico">
+    <link href="__CDN__/assets/css/index.css?v={$site.version|htmlentities}" rel="stylesheet">
 </head>
-
-<body>
-
-<div id="mainbody">
-    <div class="container">
-        <div class="text-center">
-            <h1>{$site.name|htmlentities}</h1>
-            <a href="{:url('index/user/index', '', false, true)}">{:__('Member center')}</a>
-        </div>
-    </div>
+<body class="home-page">
+<div class="home-ambient" aria-hidden="true">
+    <span class="home-orb orb-one"></span>
+    <span class="home-orb orb-two"></span>
+    <span class="home-orb orb-three"></span>
 </div>
 
-<div class="footer">
-    <div class="container">
-        <p>Copyright @ {$site.name|htmlentities} {:date('Y',time())} 版权所有 <a href="https://beian.miit.gov.cn" target="_blank">{$site.beian|htmlentities}</a></p>
+<header class="home-header">
+    <div class="home-container home-header-inner">
+        <a class="home-brand" href="{:url('/')}">
+            <span class="home-brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/>
+                    <path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v9"/>
+                </svg>
+            </span>
+            <span>{$site.name|htmlentities}</span>
+        </a>
+        <a class="home-header-link" href="{:url('index/user/index', '', false, true)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5"/>
+                <path d="M5 20c.7-3.5 3.2-5.5 7-5.5s6.3 2 7 5.5"/>
+            </svg>
+            {:__('Member center')}
+        </a>
     </div>
-</div>
+</header>
 
+<main id="mainbody" class="home-main">
+    <div class="home-container">
+        <section class="home-hero">
+            <div class="home-copy">
+                <div class="home-eyebrow"><span class="home-eyebrow-dot"></span>{:__('Welcome to our website')}</div>
+                <h1 class="home-title">{$site.name|htmlentities}</h1>
+                <div class="home-actions">
+                    <a class="home-btn home-btn-primary" href="{:url('index/user/index', '', false, true)}">
+                        {:__('Open member center')}
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14M13 6l6 6-6 6"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="home-visual" aria-hidden="true">
+                <div class="visual-halo"></div>
+                <div class="visual-core">
+                    <div class="visual-core-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m12 3 2.5 5.2 5.5.8-4 4 1 5.6-5-2.7-5 2.7 1-5.6-4-4 5.5-.8L12 3Z"/>
+                        </svg>
+                    </div>
+                    <div class="visual-core-lines"><span></span><span></span></div>
+                </div>
+                <div class="visual-float-card card-top">
+                    <span class="visual-float-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="3.5"/>
+                            <path d="M5 20c.7-3.5 3.2-5.5 7-5.5s6.3 2 7 5.5"/>
+                        </svg>
+                    </span>
+                    <span class="visual-float-bars"><span></span><span></span></span>
+                </div>
+                <div class="visual-float-card card-bottom">
+                    <span class="visual-float-icon icon-sky">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </span>
+                    <span class="visual-float-bars"><span></span><span></span></span>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer class="home-footer">
+    <div class="home-container home-footer-inner">
+        <p>Copyright © {:date('Y', time())} {$site.name|htmlentities} 版权所有</p>
+        {if !empty($site.beian)}
+        <p><a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">{$site.beian|htmlentities}</a></p>
+        {/if}
+    </div>
+</footer>
 </body>
-
 </html>

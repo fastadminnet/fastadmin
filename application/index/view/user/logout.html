@@ -1,15 +1,16 @@
-<div id="content-container" class="container">
-    <div class="user-section login-section">
+<div id="content-container" class="container member-container member-auth-wrap">
+    <div class="user-section login-section logout-card">
+        <div class="auth-card-header">
+            <h1>{:__('Logout')}</h1>
+        </div>
         <div class="login-main text-center">
-            <div class="image">
-                <img src="__CDN__/assets/img/info.svg" alt="" width="100" />
-            </div>
-            <h3 class="my-4" style="font-size:16px;">{:__('Are you sure you want to sign out?')}</h3>
+            <div class="logout-illustration"><i class="fa fa-sign-out" aria-hidden="true"></i></div>
+            <h3>{:__('Are you sure you want to sign out?')}</h3>
             <form name="form" id="logout-form" class="form-vertical" method="POST" action="#">
                 {:token()}
                 <div class="form-group">
                     <button type="submit" class="btn btn-primary btn-lg btn-block">{:__('Confirm sign out')}</button>
-                    <button type="button" class="btn btn-default btn-lg btn-block mt-3" onclick="history.back()">{:__('Cancel')}</button>
+                    <button type="button" class="btn btn-default btn-lg btn-block" onclick="history.back()">{:__('Cancel')}</button>
                 </div>
             </form>
         </div>

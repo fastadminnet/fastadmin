@@ -5,41 +5,44 @@
         <link href="__CDN__/assets/css/user.css?v={$Think.config.site.version|htmlentities}" rel="stylesheet">
     </head>
 
-    <body>
-
-        <nav class="navbar navbar-white navbar-fixed-top" role="navigation">
-            <div class="container">
+    <body class="member-body{if $Think.get.dialog} dialog-mode{/if}">
+        <nav class="navbar navbar-white navbar-fixed-top member-navbar" role="navigation">
+            <div class="container member-container">
                 <div class="navbar-header">
-                    <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#header-navbar">
+                    <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#header-navbar" aria-expanded="false">
                         <span class="sr-only">Toggle navigation</span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" href="{:url('/')}">{$site.name|htmlentities}</a>
+                    <a class="navbar-brand member-brand" href="{:url('/')}">
+                        <span class="member-brand-mark" aria-hidden="true"><i class="fa fa-cube"></i></span>
+                        <span>{$site.name|htmlentities}</span>
+                    </a>
                 </div>
                 <div class="collapse navbar-collapse" id="header-navbar">
-                    <ul class="nav navbar-nav navbar-right">
-                        <li><a href="{:url('/')}">{:__('Home')}</a></li>
-                        <li class="dropdown">
+                    <ul class="nav navbar-nav navbar-right member-nav">
+                        <li class="member-home-item"><a href="{:url('/')}"><i class="fa fa-home" aria-hidden="true"></i>{:__('Home')}</a></li>
+                        <li class="dropdown member-dropdown-item">
                             {if $user}
-                            <a href="{:url('user/index')}" class="dropdown-toggle" data-toggle="dropdown">
-                                <span class="avatar-img"><img src="{$user.avatar|htmlentities|cdnurl}" alt=""></span>
-                                <span class="visible-xs-inline-block" style="padding:5px;">{$user.nickname} <b class="caret"></b></span>
+                            <a href="{:url('user/index')}" class="dropdown-toggle member-dropdown-link" data-toggle="dropdown">
+                                <span class="avatar-img member-nav-avatar"><img src="{$user.avatar|htmlentities|cdnurl}" alt=""></span>
+                                <span class="member-nav-name">{$user.nickname|htmlentities}</span>
+                                <span class="caret"></span>
                             </a>
                             {else /}
-                            <a href="{:url('user/index')}" class="dropdown-toggle" data-toggle="dropdown">{:__('Member center')} <b class="caret"></b></a>
+                            <a href="{:url('user/index')}" class="dropdown-toggle member-dropdown-link" data-toggle="dropdown">{:__('Member center')} <b class="caret"></b></a>
                             {/if}
                             <ul class="dropdown-menu">
                                 {if $user}
-                                <li><a href="{:url('user/index')}"><i class="fa fa-user-circle fa-fw"></i>{:__('User center')}</a></li>
-                                <li><a href="{:url('user/profile')}"><i class="fa fa-user-o fa-fw"></i>{:__('Profile')}</a></li>
-                                <li><a href="{:url('user/changepwd')}"><i class="fa fa-key fa-fw"></i>{:__('Change password')}</a></li>
-                                <li><a href="{:url('user/logout')}"><i class="fa fa-sign-out fa-fw"></i>{:__('Sign out')}</a></li>
+                                <li><a href="{:url('user/index')}"><i class="fa fa-user-circle" aria-hidden="true"></i>{:__('User center')}</a></li>
+                                <li><a href="{:url('user/profile')}"><i class="fa fa-user-o" aria-hidden="true"></i>{:__('Profile')}</a></li>
+                                <li><a href="{:url('user/changepwd')}"><i class="fa fa-key" aria-hidden="true"></i>{:__('Change password')}</a></li>
+                                <li class="member-dropdown-signout"><a href="{:url('user/logout')}"><i class="fa fa-sign-out" aria-hidden="true"></i>{:__('Sign out')}</a></li>
                                 {else /}
-                                <li><a href="{:url('user/login')}"><i class="fa fa-sign-in fa-fw"></i> {:__('Sign in')}</a></li>
+                                <li><a href="{:url('user/login')}"><i class="fa fa-sign-in" aria-hidden="true"></i>{:__('Sign in')}</a></li>
                                 {if config('fastadmin.user_register')}
-                                <li><a href="{:url('user/register')}"><i class="fa fa-user-o fa-fw"></i> {:__('Sign up')}</a></li>
+                                <li><a href="{:url('user/register')}"><i class="fa fa-user-o" aria-hidden="true"></i>{:__('Sign up')}</a></li>
                                 {/if}
                                 {/if}
                             </ul>
@@ -49,16 +52,16 @@
             </div>
         </nav>
 
-        <main class="content">
+        <main class="content member-content">
             {__CONTENT__}
         </main>
 
-        <footer class="footer" style="clear:both">
-            <p class="copyright">Copyright&nbsp;©&nbsp;{:date("Y")} {$site.name|htmlentities} All Rights Reserved <a href="https://beian.miit.gov.cn" target="_blank">{$site.beian|htmlentities}</a></p>
+        <footer class="footer member-footer">
+            <div class="container member-container">
+                <p class="copyright">Copyright © {:date('Y')} {$site.name|htmlentities} All Rights Reserved{if !empty($site.beian)} <a href="https://beian.miit.gov.cn" target="_blank" rel="noopener noreferrer">{$site.beian|htmlentities}</a>{/if}</p>
+            </div>
         </footer>
 
         {include file="common/script" /}
-
     </body>
-
 </html>

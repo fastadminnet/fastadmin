@@ -1,8 +1,6 @@
-<div id="content-container" class="container">
+<div id="content-container" class="container member-container">
     <div class="user-section agreement-section">
-        <h2>{$title}</h2>
-        <div class="agreement-content">
-            <p>{:$content}</p>
-        </div>
+        <h2>{$title|htmlentities}</h2>
+        <div class="agreement-content">{:$content}</div>
     </div>
 </div>

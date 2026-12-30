@@ -1,38 +1,43 @@
-<div id="content-container" class="container">
+<div id="content-container" class="container member-container">
     <div class="row">
-        <div class="col-md-3">
+        <div class="col-md-3 member-sidebar-col">
             {include file="common/sidenav" /}
         </div>
         <div class="col-md-9">
-            <div class="panel panel-default">
+            <div class="panel panel-default member-panel">
                 <div class="panel-body">
-                    <h2 class="page-header">{:__('Change password')}</h2>
-                    <form id="changepwd-form" class="form-horizontal" role="form" data-toggle="validator" method="POST" action="">
+                    <div class="member-panel-heading">
+                        <div class="member-heading-text">
+                            <h2 class="page-header member-page-title">{:__('Change password')}</h2>
+                            <p class="member-panel-subtitle">{:__('Change password subtitle')}</p>
+                        </div>
+                    </div>
+                    <form id="changepwd-form" class="form-horizontal member-form" role="form" data-toggle="validator" method="POST" action="">
                         {:token()}
                         <div class="form-group">
-                            <label for="oldpassword" class="control-label col-xs-12 col-sm-2">{:__('Old password')}:</label>
-                            <div class="col-xs-12 col-sm-4">
+                            <label for="oldpassword" class="control-label col-xs-12 col-sm-3">{:__('Old password')}</label>
+                            <div class="col-xs-12 col-sm-7">
                                 <input type="password" class="form-control" id="oldpassword" name="oldpassword" value="" data-rule="required;password" placeholder="{:__('Old password')}">
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="newpassword" class="control-label col-xs-12 col-sm-2">{:__('New password')}:</label>
-                            <div class="col-xs-12 col-sm-4">
+                            <label for="newpassword" class="control-label col-xs-12 col-sm-3">{:__('New password')}</label>
+                            <div class="col-xs-12 col-sm-7">
                                 <input type="password" class="form-control" id="newpassword" name="newpassword" value="" data-rule="required;password" placeholder="{:__('New password')}" />
+                                <p class="help-block">{:__('Password length tip')}</p>
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="renewpassword" class="control-label col-xs-12 col-sm-2">{:__('Renew password')}:</label>
-                            <div class="col-xs-12 col-sm-4">
+                            <label for="renewpassword" class="control-label col-xs-12 col-sm-3">{:__('Renew password')}</label>
+                            <div class="col-xs-12 col-sm-7">
                                 <input type="password" class="form-control" id="renewpassword" name="renewpassword" value="" data-rule="required;password" placeholder="{:__('Renew password')}" />
                             </div>
                         </div>
-
                         <div class="form-group normal-footer">
-                            <label class="control-label col-xs-12 col-sm-2"></label>
+                            <label class="control-label col-xs-12 col-sm-3"></label>
                             <div class="col-xs-12 col-sm-8">
-                                <button type="submit" class="btn btn-primary btn-embossed disabled">{:__('Submit')}</button>
-                                <button type="reset" class="btn btn-default btn-embossed">{:__('Reset')}</button>
+                                <button type="submit" class="btn btn-primary member-btn btn-embossed disabled">{:__('Submit')}</button>
+                                <button type="reset" class="btn btn-default member-btn btn-embossed">{:__('Reset')}</button>
                             </div>
                         </div>
                     </form>
