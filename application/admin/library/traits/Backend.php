@@ -4,9 +4,9 @@ namespace app\admin\library\traits;
 
 use app\admin\library\Auth;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
-use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
-use PhpOffice\PhpSpreadsheet\Reader\Xls;
 use PhpOffice\PhpSpreadsheet\Reader\Csv;
+use PhpOffice\PhpSpreadsheet\Reader\Xls;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use think\Db;
 use think\db\exception\BindParamException;
 use think\db\exception\DataNotFoundException;
@@ -15,7 +15,6 @@ use think\exception\DbException;
 use think\exception\PDOException;
 use think\Hook;
 use think\response\Json;
-use think\Validate;
 
 trait Backend
 {
@@ -126,7 +125,7 @@ trait Backend
         try {
             //是否采用模型验证
             if ($this->modelValidate) {
-                $name = str_replace("\\model\\", "\\validate\\", get_class($this->model));
+                $name = str_replace('\\model\\', '\\validate\\', get_class($this->model));
                 $validate = is_bool($this->modelValidate) ? ($this->modelSceneValidate ? $name . '.add' : $name) : $this->modelValidate;
                 $this->model->validateFailException()->validate($validate);
             }
@@ -177,7 +176,7 @@ trait Backend
         try {
             //是否采用模型验证
             if ($this->modelValidate) {
-                $name = str_replace("\\model\\", "\\validate\\", get_class($this->model));
+                $name = str_replace('\\model\\', '\\validate\\', get_class($this->model));
                 $validate = is_bool($this->modelValidate) ? ($this->modelSceneValidate ? $name . '.edit' : $name) : $this->modelValidate;
                 $row->validateFailException()->validate($validate);
             }
@@ -205,9 +204,9 @@ trait Backend
     public function del($ids = null)
     {
         if (false === $this->request->isPost()) {
-            $this->error(__("Invalid parameters"));
+            $this->error(__('Invalid parameters'));
         }
-        $ids = $ids ?: $this->request->post("ids");
+        $ids = $ids ?: $this->request->post('ids');
         if (empty($ids)) {
             $this->error(__('Parameter %s can not be empty', 'ids'));
         }
@@ -244,7 +243,7 @@ trait Backend
     public function destroy($ids = null)
     {
         if (false === $this->request->isPost()) {
-            $this->error(__("Invalid parameters"));
+            $this->error(__('Invalid parameters'));
         }
         $ids = $ids ?: $this->request->post('ids');
         $pk = $this->model->getPk();
@@ -364,12 +363,12 @@ trait Backend
      */
     public function dragsort()
     {
-        $idsString = $this->request->post("ids");
-        $changeid = $this->request->post("changeid");
-        $field = $this->request->post("field", "weigh");
-        $pk = $this->request->post("pk");
-        $pid = $this->request->post("pid", "");
-        $orderway = $this->request->post("orderway", "desc");
+        $idsString = $this->request->post('ids');
+        $changeid = $this->request->post('changeid');
+        $field = $this->request->post('field', 'weigh');
+        $pk = $this->request->post('pk');
+        $pid = $this->request->post('pid', '');
+        $orderway = $this->request->post('orderway', 'desc');
 
         // 检测参数是否有效
         if (empty($idsString) || empty($changeid)) {
@@ -474,7 +473,7 @@ trait Backend
             $this->error();
         }
 
-        Hook::listen("admin_dragsort_after", $this->model);
+        Hook::listen('admin_dragsort_after', $this->model);
 
         $this->success();
     }
@@ -488,7 +487,7 @@ trait Backend
      */
     protected function import()
     {
-        if(!$this->request->isPost()) {
+        if (!$this->request->isPost()) {
             $this->error(__('Invalid parameters'));
         }
         $file = $this->request->post('file');
@@ -514,7 +513,7 @@ trait Backend
         }
         //校验文件是否归属当前上传用户
         $attachment = \app\common\model\Attachment::getByUrl($file);
-        if(!$attachment || $attachment['admin_id'] != $this->auth->id){
+        if (!$attachment || $attachment['admin_id'] != $this->auth->id) {
             $this->error(__('No results were found'));
         }
         //实例化reader
@@ -551,7 +550,7 @@ trait Backend
         $table = $this->model->getQuery()->getTable();
         $database = \think\Config::get('database.database');
         $fieldArr = [];
-        $list = db()->query("SELECT COLUMN_NAME,COLUMN_COMMENT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = ? AND TABLE_SCHEMA = ?", [$table, $database]);
+        $list = db()->query('SELECT COLUMN_NAME,COLUMN_COMMENT FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = ? AND TABLE_SCHEMA = ?', [$table, $database]);
         foreach ($list as $k => $v) {
             if ($importHeadType == 'comment') {
                 $v['COLUMN_COMMENT'] = explode(':', $v['COLUMN_COMMENT'])[0]; //字段备注有:时截取
@@ -574,7 +573,8 @@ trait Backend
             $fields = [];
             for ($currentRow = 1; $currentRow <= 1; $currentRow++) {
                 for ($currentColumn = 1; $currentColumn <= $maxColumnNumber; $currentColumn++) {
-                    $val = $currentSheet->getCellByColumnAndRow($currentColumn, $currentRow)->getValue();
+                    $coordinate = Coordinate::stringFromColumnIndex($currentColumn) . $currentRow;
+                    $val = $currentSheet->getCell($coordinate)->getValue();
                     $fields[] = $val;
                 }
             }
@@ -582,7 +582,8 @@ trait Backend
             for ($currentRow = 2; $currentRow <= $allRow; $currentRow++) {
                 $values = [];
                 for ($currentColumn = 1; $currentColumn <= $maxColumnNumber; $currentColumn++) {
-                    $val = $currentSheet->getCellByColumnAndRow($currentColumn, $currentRow)->getValue();
+                    $coordinate = Coordinate::stringFromColumnIndex($currentColumn) . $currentRow;
+                    $val = $currentSheet->getCell($coordinate)->getValue();
                     $values[] = is_null($val) ? '' : $val;
                 }
                 $row = [];
