@@ -115,7 +115,7 @@ class FormBuilder
             return (string)$value;
         }
 
-        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false);
+        return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /**
@@ -164,7 +164,7 @@ class FormBuilder
     public function label(string $name, mixed $value = null, array $options = []): string
     {
         $this->labels[] = $name;
-        $raw = $options['raw'] ?? false;
+        $raw = !empty($options['raw']);
         unset($options['raw']);
 
         $optionsHtml = $this->attributes($options);
@@ -192,7 +192,7 @@ class FormBuilder
             $this->addClass($options, 'form-control');
         }
 
-        $options['value'] = $this->escape($value);
+        $options['value'] = is_bool($value) ? ($value ? '1' : '') : ($value ?? '');
         $options['type'] = $type;
         $options['id'] = $id;
 
@@ -549,7 +549,7 @@ HTML;
     protected function option(string $display, string $value, mixed $selected): string
     {
         $options = [
-            'value'    => $this->escape($value),
+            'value'    => $value,
             'selected' => $this->getSelectedValue($value, $selected),
         ];
         return '<option' . $this->attributes($options) . '>' . $this->escape($display) . '</option>';
@@ -657,11 +657,13 @@ HTML;
             'id'            => "faupload-{$domname}",
             'class'         => 'btn btn-danger faupload',
             'data-input-id' => "c-{$domname}",
+            'raw'           => true,
         ];
         $baseChooseOptions = [
             'id'            => "fachoose-{$domname}",
             'class'         => 'btn btn-danger fachoose',
             'data-input-id' => "c-{$domname}",
+            'raw'           => true,
         ];
 
         if ($preview) {
@@ -693,10 +695,17 @@ HTML;
 HTML;
     }
 
+    /**
+     * 生成按钮（内容默认转义；确需输出 HTML 图标等内容时显式传 ['raw' => true]）
+     */
     public function button(mixed $value = null, array $options = []): string
     {
+        $raw = !empty($options['raw']);
+        unset($options['raw']);
         $options['type'] ??= 'button';
-        return '<button' . $this->attributes($options) . '>' . (string)$value . '</button>';
+        $content = $raw ? (string)$value : $this->escape($value);
+
+        return '<button' . $this->attributes($options) . '>' . $content . '</button>';
     }
 
     public function getIdAttribute(string $name, array $attributes): ?string
@@ -733,8 +742,14 @@ HTML;
             $key = $value;
         }
 
+        $keyString = is_scalar($key) || $key instanceof Stringable ? (string)$key : '';
+        // 属性名白名单校验：防止空格、/、= 等字符拆分出额外的事件属性（XSS）
+        if (!preg_match('/^[a-zA-Z_:][a-zA-Z0-9:._-]*$/D', $keyString)) {
+            return null;
+        }
+
         if (is_bool($value)) {
-            $value = $value ? $key : null;
+            $value = $value ? $keyString : null;
         }
 
         if ($value === null) {
@@ -747,10 +762,10 @@ HTML;
             $value = (string)$value;
         }
 
-        $keyEscaped = htmlspecialchars((string)$key, ENT_QUOTES, 'UTF-8', false);
-        $valEscaped = htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false);
+        // 属性值强制开启二次编码并替换非法 UTF-8，避免预编码实体在 DOM 中被还原为攻击载荷
+        $valEscaped = htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-        return $keyEscaped . '="' . $valEscaped . '"';
+        return $keyString . '="' . $valEscaped . '"';
     }
 }
 
