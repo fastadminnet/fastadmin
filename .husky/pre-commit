@@ -1,0 +1,11 @@
+# 提交前增量检查：仅处理本次暂存文件（自动修复格式问题）
+if [ -z "$(git diff --cached --name-only)" ]; then
+    exit 0
+fi
+
+if [ ! -x node_modules/.bin/lint-staged ]; then
+    echo "[husky] 未安装前端依赖，跳过 pre-commit 检查（请先运行 npm install）" >&2
+    exit 0
+fi
+
+npx --no -- lint-staged

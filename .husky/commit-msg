@@ -1,0 +1,7 @@
+# 提交信息校验：Conventional Commits（见 commitlint.config.mjs）
+if [ ! -x node_modules/.bin/commitlint ]; then
+    echo "[husky] 未安装 commitlint，跳过提交信息校验（请先运行 npm install）" >&2
+    exit 0
+fi
+
+npx --no -- commitlint --edit "$1"

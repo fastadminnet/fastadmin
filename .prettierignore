@@ -1,0 +1,23 @@
+# 第三方前端库与构建产物
+public/assets/libs
+public/assets/addons
+public/uploads
+public/assets/css
+*.min.js
+*.min.css
+*.css.map
+*.js.map
+public/assets/less/lesshat.less
+
+# ThinkPHP 模板与页面（含模板语法，不做 Prettier 格式化）
+application/**/*.html
+public/**/*.html
+addons/**/*.html
+
+# 自动生成或锁文件
+package-lock.json
+pnpm-lock.yaml
+composer.lock
+
+# 配置文件
+composer.json

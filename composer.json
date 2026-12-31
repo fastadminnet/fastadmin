@@ -42,11 +42,25 @@
         "ext-bcmath": "*",
         "guzzlehttp/guzzle": "^7.10"
     },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "squizlabs/php_codesniffer": "^3.10",
+        "phpunit/phpunit": "^11.5"
+    },
     "scripts": {
         "post-autoload-dump": [
             "@php patches/patch-php82.php",
             "@php patches/patch-easywechat.php"
-        ]
+        ],
+        "cs": "@php scripts/php-cs-fixer.php fix --sequential",
+        "cs:check": "@php scripts/php-cs-fixer.php fix --dry-run --diff --verbose --sequential",
+        "sniff": "@php scripts/phpcs.php",
+        "sniff:fix": "@php scripts/phpcbf.php",
+        "lint:php": [
+            "@cs:check",
+            "@sniff"
+        ],
+        "test:php": "@php -d xdebug.mode=off scripts/phpunit.php"
     },
     "config": {
         "preferred-install": "dist",

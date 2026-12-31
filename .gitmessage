@@ -1,0 +1,27 @@
+# 提交信息模板（可选启用：git config commit.template .gitmessage）
+#
+# 格式：<type>(<scope>): <subject>
+# type 取值：
+#   feat     新功能
+#   fix      修复缺陷
+#   docs     文档变更
+#   style    代码格式（不影响逻辑）
+#   refactor 重构（既非新增功能也非修复缺陷）
+#   perf     性能优化
+#   test     测试相关
+#   build    构建/依赖/打包配置
+#   ci       持续集成配置
+#   chore    其他杂项
+#   revert   回滚提交
+#
+# scope 可选，建议填写模块：admin / api / common / extend / public / build 等
+# subject 使用中文或英文均可，不超过 100 字符，末尾不加句号
+#
+# 示例：
+#   feat(admin): 后台顶栏增加调试模式提示
+#   fix(api): 修复限流窗口计算错误
+#
+# 正文（可选）：空一行后说明“为什么改、改了什么、影响范围”
+#
+# 以下为提交信息正文：
+

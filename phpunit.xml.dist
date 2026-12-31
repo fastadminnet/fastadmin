@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="tests/fast/bootstrap.php"
+         cacheResult="false"
+         backupGlobals="false"
+         backupStaticProperties="false"
+         colors="true">
+    <testsuites>
+        <testsuite name="FastAdmin">
+            <file>tests/fast/AdminBackendTest.php</file>
+            <file>tests/fast/AuthTest.php</file>
+            <file>tests/fast/BackendCrudTraitTest.php</file>
+            <file>tests/fast/BackendQueryTest.php</file>
+            <file>tests/fast/DateTest.php</file>
+            <file>tests/fast/FormTest.php</file>
+            <file>tests/fast/FrontendTest.php</file>
+            <file>tests/fast/HttpTest.php</file>
+            <file>tests/fast/PinyinTest.php</file>
+            <file>tests/fast/RandomTest.php</file>
+            <file>tests/fast/RateLimiterTest.php</file>
+            <file>tests/fast/RsaTest.php</file>
+            <file>tests/fast/TreeTest.php</file>
+            <file>tests/fast/VersionTest.php</file>
+            <file>tests/fast/XssFilterTest.php</file>
+            <file>tests/fast/AdminCommandTest.php</file>
+            <file>tests/fast/ApiDocCommandTest.php</file>
+            <!-- API 套件集中放在末尾：避免 loadlang 加载的 API 语言包覆盖其他套件的英文提示断言 -->
+            <file>tests/fast/ApiBaseTest.php</file>
+            <file>tests/fast/ApiCommonTest.php</file>
+            <file>tests/fast/ApiSmsEmsTest.php</file>
+            <file>tests/fast/ApiUserValidateTest.php</file>
+        </testsuite>
+    </testsuites>
+</phpunit>

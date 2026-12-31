@@ -3,7 +3,16 @@
   "version": "2.0.0",
   "description": "FastAdmin是一款基于ThinkPHP+Bootstrap的极速后台开发框架。",
   "scripts": {
-    "build": "grunt"
+    "build": "grunt",
+    "prepare": "husky",
+    "lint": "npm run lint:js && npm run lint:css && npm run lint:format",
+    "lint:js": "eslint \"public/assets/js/**/*.js\"",
+    "lint:css": "stylelint \"public/assets/less/**/*.less\"",
+    "lint:format": "prettier --check \"*.config.mjs\" \"CONTRIBUTING.md\"",
+    "format": "prettier --write \"public/assets/js/**/*.js\" \"public/assets/less/**/*.less\" \"*.config.mjs\" \"CONTRIBUTING.md\"",
+    "format:check": "prettier --check \"public/assets/js/**/*.js\" \"public/assets/less/**/*.less\"",
+    "lint:php": "composer lint:php",
+    "lint:staged": "lint-staged"
   },
   "repository": {
     "type": "git",
@@ -41,12 +50,24 @@
   "author": "FastAdmin",
   "license": "Apache-2.0",
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
     "grunt": "^1.6.3",
     "grunt-contrib-clean": "^2.0.1",
     "grunt-contrib-copy": "^1.0.0",
+    "husky": "^9.1.7",
     "jsonminify": "^0.4.2",
     "less": "^4.9.1",
-    "parse-config-file": "^1.0.4"
+    "lint-staged": "^17.7.0",
+    "parse-config-file": "^1.0.4",
+    "postcss-less": "^9.0.0",
+    "prettier": "^3.10.3",
+    "stylelint": "^18.2.0",
+    "stylelint-config-standard": "^41.1.0"
   },
   "overrides": {
     "canvg": {

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<ruleset name="FastAdmin">
+    <description>FastAdmin PHP 代码规范检查（PSR-12 + 行宽提示）</description>
+
+    <file>application</file>
+    <file>extend</file>
+    <file>tests</file>
+    <file>patches</file>
+
+    <arg name="extensions" value="php"/>
+    <arg name="basepath" value="."/>
+    <arg name="colors"/>
+    <arg name="parallel" value="8"/>
+    <arg value="ps"/>
+
+    <rule ref="PSR12"/>
+
+    <!-- 单行超过 120 字符给出 warning，不阻断；避免历史长行一次性报错 -->
+    <rule ref="Generic.Files.LineLength">
+        <properties>
+            <property name="lineLimit" value="120"/>
+            <property name="absoluteLineLimit" value="0"/>
+        </properties>
+    </rule>
+</ruleset>
