@@ -13,7 +13,6 @@ use Exception;
  */
 class Extractor
 {
-
     /**
      * Static array to store already parsed annotations
      * @var array
@@ -76,7 +75,7 @@ class Extractor
         if (!isset(self::$classAnnotationCache[$className])) {
             $class = new \ReflectionClass($className);
             $annotationArr = self::parseAnnotations($class->getDocComment());
-            $annotationArr['ApiTitle'] = !isset($annotationArr['ApiTitle'][0]) || !trim($annotationArr['ApiTitle'][0]) ? [$class->getShortName()] : $annotationArr['ApiTitle'];
+            $annotationArr['ApiTitle'] = !trim((string)self::getAnnotationValue($annotationArr['ApiTitle'][0] ?? null, '')) ? [$class->getShortName()] : $annotationArr['ApiTitle'];
             self::$classAnnotationCache[$className] = $annotationArr;
         }
 
@@ -96,6 +95,7 @@ class Extractor
         foreach ($class->getMethods() as $object) {
             self::$classMethodAnnotationCache[$className][$object->name] = self::getMethodAnnotations($className, $object->name);
         }
+        self::$classMethodAnnotationCache[$className] = self::$classMethodAnnotationCache[$className] ?? [];
 
         return self::$classMethodAnnotationCache[$className];
     }
@@ -107,8 +107,9 @@ class Extractor
         foreach ($class->getProperties() as $object) {
             self::$classPropertyValueCache[$className][$object->name] = self::getClassPropertyValue($className, $object->name);
         }
+        self::$classPropertyValueCache[$className] = self::$classPropertyValueCache[$className] ?? [];
 
-        return self::$classMethodAnnotationCache[$className];
+        return self::$classPropertyValueCache[$className];
     }
 
     public static function getAllClassAnnotations()
@@ -123,7 +124,31 @@ class Extractor
 
     public static function getAllClassPropertyValues()
     {
-        return self::$classPropertyValueCache;
+        return self::$classPropertyValueCache ?: [];
+    }
+
+    /**
+     * 提取注解参数值（兼容命名参数与嵌套数组）
+     * @param mixed $value
+     * @param mixed $default
+     * @return mixed
+     */
+    private static function getAnnotationValue($value, $default = '')
+    {
+        if (is_scalar($value)) {
+            return $value;
+        }
+        if (is_array($value)) {
+            if (isset($value['data']) && is_scalar($value['data'])) {
+                return $value['data'];
+            }
+            foreach ($value as $item) {
+                if (is_scalar($item)) {
+                    return $item;
+                }
+            }
+        }
+        return $default;
     }
 
     public static function getClassPropertyValue($className, $property)
@@ -149,12 +174,12 @@ class Extractor
                 $method = new \ReflectionMethod($className, $methodName);
                 $class = new \ReflectionClass($className);
                 if (!$method->isPublic() || $method->isConstructor()) {
-                    $annotations = array();
+                    $annotations = [];
                 } else {
                     $annotations = self::consolidateAnnotations($method, $class);
                 }
             } catch (\ReflectionException $e) {
-                $annotations = array();
+                $annotations = [];
             }
 
             self::$annotationCache[$className . '::' . $methodName] = $annotations;
@@ -174,7 +199,7 @@ class Extractor
     public function getMethodAnnotationsObjects($className, $methodName)
     {
         $annotations = $this->getMethodAnnotations($className, $methodName);
-        $objects = array();
+        $objects = [];
 
         $i = 0;
 
@@ -218,10 +243,10 @@ class Extractor
         $methodName = $method->getName();
 
         $methodAnnotations = self::parseAnnotations($docblockMethod);
-        $methodAnnotations['ApiTitle'] = !isset($methodAnnotations['ApiTitle'][0]) || !trim($methodAnnotations['ApiTitle'][0]) ? [$method->getName()] : $methodAnnotations['ApiTitle'];
+        $methodAnnotations['ApiTitle'] = !trim((string)self::getAnnotationValue($methodAnnotations['ApiTitle'][0] ?? null, '')) ? [$method->getName()] : $methodAnnotations['ApiTitle'];
 
         $classAnnotations = self::parseAnnotations($dockblockClass);
-        $classAnnotations['ApiTitle'] = !isset($classAnnotations['ApiTitle'][0]) || !trim($classAnnotations['ApiTitle'][0]) ? [$class->getShortName()] : $classAnnotations['ApiTitle'];
+        $classAnnotations['ApiTitle'] = !trim((string)self::getAnnotationValue($classAnnotations['ApiTitle'][0] ?? null, '')) ? [$class->getShortName()] : $classAnnotations['ApiTitle'];
 
         if (isset($methodAnnotations['ApiInternal']) || $methodName == '_initialize' || $methodName == '_empty') {
             return [];
@@ -231,8 +256,8 @@ class Extractor
         $noNeedLogin = isset($properties['noNeedLogin']) ? (is_array($properties['noNeedLogin']) ? $properties['noNeedLogin'] : [$properties['noNeedLogin']]) : [];
         $noNeedRight = isset($properties['noNeedRight']) ? (is_array($properties['noNeedRight']) ? $properties['noNeedRight'] : [$properties['noNeedRight']]) : [];
 
-        preg_match_all("/\*[\s]+(.*)(\\r\\n|\\r|\\n)/U", str_replace('/**', '', $docblockMethod), $methodArr);
-        preg_match_all("/\*[\s]+(.*)(\\r\\n|\\r|\\n)/U", str_replace('/**', '', $dockblockClass), $classArr);
+        preg_match_all("/\*[\s]+(.*)(\\r\\n|\\r|\\n)/U", str_replace('/**', '', (string)$docblockMethod), $methodArr);
+        preg_match_all("/\*[\s]+(.*)(\\r\\n|\\r|\\n)/U", str_replace('/**', '', (string)$dockblockClass), $classArr);
 
         if (!isset($methodAnnotations['ApiMethod'])) {
             $methodAnnotations['ApiMethod'] = ['get'];
@@ -251,10 +276,11 @@ class Extractor
                 }
 
                 if ($name === 'ApiRoute') {
+                    $routePrefix = rtrim((string)self::getAnnotationValue($valueClass[0], ''), '/');
                     if (isset($methodAnnotations[$name])) {
-                        $methodAnnotations[$name] = [rtrim($valueClass[0], '/') . $methodAnnotations[$name][0]];
+                        $methodAnnotations[$name] = [$routePrefix . self::getAnnotationValue($methodAnnotations[$name][0], '')];
                     } else {
-                        $methodAnnotations[$name] = [rtrim($valueClass[0], '/') . '/' . $method->getName()];
+                        $methodAnnotations[$name] = [$routePrefix . '/' . $method->getName()];
                     }
                 }
 
@@ -267,7 +293,9 @@ class Extractor
             $urlArr = [];
             $className = $class->getName();
 
-            list($prefix, $suffix) = explode('\\' . \think\Config::get('url_controller_layer') . '\\', $className);
+            $namespaceParts = explode('\\' . \think\Config::get('url_controller_layer') . '\\', $className, 2);
+            $prefix = $namespaceParts[0];
+            $suffix = $namespaceParts[1] ?? $class->getShortName();
             $prefixArr = explode('\\', $prefix);
             $suffixArr = explode('\\', $suffix);
             if ($prefixArr[0] == \think\Config::get('app_namespace')) {
@@ -287,12 +315,15 @@ class Extractor
         if (!isset($methodAnnotations['ApiParams'])) {
             $params = self::parseCustomAnnotations($docblockMethod, 'param');
             foreach ($params as $k => $v) {
-                $arr = explode(' ', preg_replace("/[\s]+/", " ", $v));
+                $arr = preg_split('/\s+/', trim($v), -1, PREG_SPLIT_NO_EMPTY);
+                if (!$arr) {
+                    continue;
+                }
                 $methodAnnotations['ApiParams'][] = [
                     'name'        => isset($arr[1]) ? str_replace('$', '', $arr[1]) : '',
                     'nullable'    => false,
                     'type'        => isset($arr[0]) ? $arr[0] : 'string',
-                    'description' => isset($arr[2]) ? $arr[2] : ''
+                    'description' => isset($arr[2]) ? implode(' ', array_slice($arr, 2)) : ''
                 ];
             }
         }
@@ -310,10 +341,10 @@ class Extractor
      */
     private static function parseCustomAnnotations($docblock, $name = 'param')
     {
-        $annotations = array();
+        $annotations = [];
 
-        $docblock = substr($docblock, 3, -2);
-        if (preg_match_all('/@' . $name . '(?:\s*(?:\(\s*)?(.*?)(?:\s*\))?)??\s*(?:\n|\*\/)/', $docblock, $matches)) {
+        $docblock = substr((string)$docblock, 3, -2);
+        if (preg_match_all('/@' . preg_quote($name, '/') . '\b(?:\s*(?:\(\s*)?(.*?)(?:\s*\))?)??\s*(?:\n|\*\/)/', $docblock, $matches)) {
             foreach ($matches[1] as $k => $v) {
                 $annotations[] = $v;
             }
@@ -329,10 +360,10 @@ class Extractor
      */
     private static function parseAnnotations($docblock)
     {
-        $annotations = array();
+        $annotations = [];
 
         // Strip away the docblock header and footer to ease parsing of one line annotations
-        $docblock = substr($docblock, 3, -2);
+        $docblock = substr((string)$docblock, 3, -2);
         if (preg_match_all('/@(?<name>[A-Za-z_-]+)[\s\t]*\((?<args>(?:(?!\)).)*)\)\r?/s', $docblock, $matches)) {
             $numMatches = count($matches[0]);
             for ($i = 0; $i < $numMatches; ++$i) {
@@ -347,7 +378,8 @@ class Extractor
                         $argsParts = preg_replace("/\{(\w+)\}/", '#$1#', $argsParts);
                         $value = self::parseArgs($argsParts);
                         if (is_string($value)) {
-                            $value = preg_replace("/\#(\w+)\#/", '{$1}', $argsParts);
+                            // 基于已解析的值还原花括号，避免位置字符串把外层引号带回来
+                            $value = preg_replace("/\#(\w+)\#/", '{$1}', $value);
                         }
                     }
                 }
@@ -378,7 +410,7 @@ class Extractor
         // Replace initial stars
         $content = preg_replace('/^\s*\*/m', '', $content);
 
-        $data = array();
+        $data = [];
         $len = strlen($content);
         $i = 0;
         $var = '';
@@ -392,13 +424,13 @@ class Extractor
         $type = 'plain';
         $delimiter = null;
         $quoted = false;
-        $tokens = array('"', '"', '{', '}', ',', '=');
+        $tokens = ['"', '"', '{', '}', ',', '='];
 
         while ($i <= $len) {
             $prev_c = substr($content, $i - 1, 1);
             $c = substr($content, $i++, 1);
 
-            if ($c === '"' && $prev_c !== "\\") {
+            if ($c === '"' && $prev_c !== '\\') {
                 $delimiter = $c;
                 //open delimiter
                 if (!$composing && empty($prevDelimiter) && empty($nextDelimiter)) {
@@ -410,7 +442,7 @@ class Extractor
                     // close delimiter
                     if ($c !== $nextDelimiter) {
                         throw new Exception(sprintf(
-                            "Parse Error: enclosing error -> expected: [%s], given: [%s]",
+                            'Parse Error: enclosing error -> expected: [%s], given: [%s]',
                             $nextDelimiter,
                             $c
                         ));
@@ -420,7 +452,7 @@ class Extractor
                     if ($i < $len) {
                         if (',' !== substr($content, $i, 1) && '\\' !== $prev_c) {
                             throw new Exception(sprintf(
-                                "Parse Error: missing comma separator near: ...%s<--",
+                                'Parse Error: missing comma separator near: ...%s<--',
                                 substr($content, ($i - 10), $i)
                             ));
                         }
@@ -446,7 +478,7 @@ class Extractor
                         // it means that the string was not enclosed, so it is parsing error.
                         if ($composing === true && !empty($prevDelimiter) && !empty($nextDelimiter)) {
                             throw new Exception(sprintf(
-                                "Parse Error: enclosing error -> expected: [%s], given: [%s]",
+                                'Parse Error: enclosing error -> expected: [%s], given: [%s]',
                                 $nextDelimiter,
                                 $c
                             ));
@@ -463,7 +495,7 @@ class Extractor
 
                             if (isset($delimiter) && $c === $delimiter) {
                                 throw new Exception(sprintf(
-                                    "Parse Error: Composite variable is not enclosed correctly."
+                                    'Parse Error: Composite variable is not enclosed correctly.'
                                 ));
                             }
 

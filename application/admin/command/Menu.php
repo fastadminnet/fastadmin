@@ -32,13 +32,29 @@ class Menu extends Command
 
     protected function execute(Input $input, Output $output)
     {
+        //控制器名
+        $controller = $input->getOption('controller') ?: [];
+        $controller = is_array($controller) ? $controller : [$controller];
+        $normalizedControllers = [];
+        foreach ($controller as $item) {
+            $item = str_replace('\\', '/', (string)$item);
+            if ($item !== 'all-controller') {
+                $segments = explode('/', $item);
+                foreach ($segments as $segment) {
+                    if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $segment)) {
+                        throw new Exception('controller name is incorrect:' . $item);
+                    }
+                }
+            }
+            $normalizedControllers[] = $item;
+        }
+        $controller = $normalizedControllers;
+        if (!$controller) {
+            throw new Exception('please input controller name');
+        }
+
         $this->model = new AuthRule();
         $adminPath = dirname(__DIR__) . DS;
-        //控制器名
-        $controller = $input->getOption('controller') ?: '';
-        if (!$controller) {
-            throw new Exception("please input controller name");
-        }
         $force = $input->getOption('force');
         //是否为删除模式
         $delete = $input->getOption('delete');
@@ -48,7 +64,7 @@ class Menu extends Command
 
         if ($delete) {
             if (in_array('all-controller', $controller)) {
-                throw new Exception("could not delete all menu");
+                throw new Exception('could not delete all menu');
             }
             $ids = [];
             $list = $this->model->where(function ($query) use ($controller, $equal) {
@@ -68,7 +84,7 @@ class Menu extends Command
                     if ($equal) {
                         $query->whereOr('name', 'eq', $item);
                     } else {
-                        $query->whereOr('name', 'like', strtolower($item) . "%");
+                        $query->whereOr('name', 'like', strtolower($item) . '%');
                     }
                 }
             })->select();
@@ -77,23 +93,24 @@ class Menu extends Command
                 $ids[] = $v->id;
             }
             if (!$ids) {
-                throw new Exception("There is no menu to delete");
+                throw new Exception('There is no menu to delete');
             }
             if (!$force) {
                 $output->info("Are you sure you want to delete all those menu?  Type 'yes' to continue: ");
                 $line = fgets(defined('STDIN') ? STDIN : fopen('php://stdin', 'r'));
                 if (trim($line) != 'yes') {
-                    throw new Exception("Operation is aborted!");
+                    throw new Exception('Operation is aborted!');
                 }
             }
             AuthRule::destroy($ids);
 
-            Cache::rm("__menu__");
-            $output->info("Delete Successed");
+            Cache::rm('__menu__');
+            $output->info('Delete Successed');
             return;
         }
 
-        if (!in_array('all-controller', $controller)) {
+        if (!in_array('all-controller', $controller, true)) {
+            $classSuffix = Config::get('controller_suffix') ? ucfirst(Config::get('url_controller_layer')) : '';
             foreach ($controller as $index => $item) {
                 if (stripos($item, '_') !== false) {
                     $item = Loader::parseName($item, 1);
@@ -106,10 +123,9 @@ class Menu extends Command
                 } else {
                     $controllerArr = [ucfirst($item)];
                 }
-                $adminPath = dirname(__DIR__) . DS . 'controller' . DS . implode(DS, $controllerArr) . '.php';
+                $adminPath = dirname(__DIR__) . DS . 'controller' . DS . implode(DS, $controllerArr) . $classSuffix . '.php';
                 if (!is_file($adminPath)) {
-                    $output->error("controller not found");
-                    return;
+                    throw new Exception('controller not found:' . $item);
                 }
                 $this->importRule($item);
             }
@@ -123,8 +139,8 @@ class Menu extends Command
             // 扫描新的节点信息并导入
             $treelist = $this->import($this->scandir($controllerDir));
         }
-        Cache::rm("__menu__");
-        $output->info("Build Successed!");
+        Cache::rm('__menu__');
+        $output->info('Build Successed!');
     }
 
     /**
@@ -137,7 +153,7 @@ class Menu extends Command
         $result = [];
         $cdir = scandir($dir);
         foreach ($cdir as $value) {
-            if (!in_array($value, array(".", ".."))) {
+            if (!in_array($value, ['.', '..'])) {
                 if (is_dir($dir . DS . $value)) {
                     $result[$value] = $this->scandir($dir . DS . $value);
                 } else {
@@ -188,29 +204,40 @@ class Menu extends Command
             $key = 0;
             $controllerArr = [ucfirst($controller)];
         }
+        foreach ($controllerArr as $segment) {
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $segment)) {
+                throw new Exception('controller name is incorrect:' . $controller);
+            }
+        }
         $classSuffix = Config::get('controller_suffix') ? ucfirst(Config::get('url_controller_layer')) : '';
-        $className = "\\app\\admin\\controller\\" . implode("\\", $controllerArr) . $classSuffix;
+        $className = '\\app\\admin\\controller\\' . implode('\\', $controllerArr) . $classSuffix;
 
         $pathArr = $controllerArr;
         array_unshift($pathArr, '', 'application', 'admin', 'controller');
-        $classFile = ROOT_PATH . implode(DS, $pathArr) . $classSuffix . ".php";
-        $classContent = file_get_contents($classFile);
-        $uniqueName = uniqid("FastAdmin") . $classSuffix;
-        $classContent = str_replace("class " . $controllerArr[$key] . $classSuffix . " ", 'class ' . $uniqueName . ' ', $classContent);
-        $classContent = preg_replace("/namespace\s(.*);/", 'namespace ' . __NAMESPACE__ . ";", $classContent);
+        $classFile = ROOT_PATH . implode(DS, $pathArr) . $classSuffix . '.php';
+        if (!is_file($classFile)) {
+            throw new Exception('controller not found:' . $controller);
+        }
+        $classContent = (string)file_get_contents($classFile);
+        $uniqueName = uniqid('FastAdmin', true) . $classSuffix;
+        $uniqueName = str_replace('.', '', $uniqueName);
+        $classContent = $this->rewriteControllerClassSource($classContent, $controllerArr[$key] . $classSuffix, $uniqueName);
 
-        //临时的类文件
-        $tempClassFile = __DIR__ . DS . $uniqueName . ".php";
-        file_put_contents($tempClassFile, $classContent);
-        $className = "\\app\\admin\\command\\" . $uniqueName;
-
-        //删除临时文件
-        register_shutdown_function(function () use ($tempClassFile) {
-            if ($tempClassFile) {
-                //删除临时文件
+        //临时的类文件放在 runtime 下并在加载后立即删除，不依赖进程退出钩子
+        $tempClassFile = RUNTIME_PATH . $uniqueName . '.php';
+        if (file_put_contents($tempClassFile, $classContent) === false) {
+            throw new Exception('Unable to write temporary controller file');
+        }
+        try {
+            (static function () use ($tempClassFile) {
+                require $tempClassFile;
+            })();
+        } finally {
+            if (is_file($tempClassFile)) {
                 @unlink($tempClassFile);
             }
-        });
+        }
+        $className = '\\app\\admin\\command\\' . $uniqueName;
 
         //反射机制调用类的注释和方法名
         $reflector = new ReflectionClass($className);
@@ -232,7 +259,7 @@ class Menu extends Command
             }
         }
         //忽略的类
-        if (stripos($classComment, "@internal") !== false) {
+        if (stripos($classComment, '@internal') !== false) {
             return;
         }
         preg_match_all('#(@.*?)\n#s', $classComment, $annotations);
@@ -250,7 +277,7 @@ class Menu extends Command
             }
         }
         //过滤掉其它字符
-        $controllerTitle = trim(preg_replace(array('/^\/\*\*(.*)[\n\r\t]/u', '/[\s]+\*\//u', '/\*\s@(.*)/u', '/[\s|\*]+/u'), '', $classComment));
+        $controllerTitle = trim(preg_replace(['/^\/\*\*(.*)[\n\r\t]/u', '/[\s]+\*\//u', '/\*\s@(.*)/u', '/[\s|\*]+/u'], '', $classComment));
 
         //导入中文语言包
         \think\Lang::load(dirname(__DIR__) . DS . 'lang/zh-cn.php');
@@ -263,7 +290,7 @@ class Menu extends Command
             //驼峰转下划线
             $controllerNameArr = array_slice($controllerArr, 0, $key);
             foreach ($controllerNameArr as &$val) {
-                $val = strtolower(trim(preg_replace("/[A-Z]/", "_\\0", $val), "_"));
+                $val = strtolower(trim(preg_replace('/[A-Z]/', '_\\0', $val), '_'));
             }
             unset($val);
             $name = implode('/', $controllerNameArr);
@@ -299,20 +326,39 @@ class Menu extends Command
             }
             $comment = $reflector->getMethod($n->name)->getDocComment();
             //忽略的方法
-            if (stripos($comment, "@internal") !== false) {
+            if (stripos($comment, '@internal') !== false) {
                 continue;
             }
             //过滤掉其它字符
-            $comment = preg_replace(array('/^\/\*\*(.*)[\n\r\t]/u', '/[\s]+\*\//u', '/\*\s@(.*)/u', '/[\s|\*]+/u'), '', $comment);
+            $comment = preg_replace(['/^\/\*\*(.*)[\n\r\t]/u', '/[\s]+\*\//u', '/\*\s@(.*)/u', '/[\s|\*]+/u'], '', $comment);
 
             $title = $comment ? $comment : ucfirst($n->name);
 
             //获取主键，作为AuthRule更新依据
-            $id = $this->getAuthRulePK($name . "/" . strtolower($n->name));
+            $id = $this->getAuthRulePK($name . '/' . strtolower($n->name));
 
-            $ruleArr[] = array('id' => $id, 'pid' => $pid, 'name' => $name . "/" . strtolower($n->name), 'icon' => 'fa fa-circle-o', 'title' => $title, 'ismenu' => 0, 'status' => 'normal');
+            $ruleArr[] = ['id' => $id, 'pid' => $pid, 'name' => $name . '/' . strtolower($n->name), 'icon' => 'fa fa-circle-o', 'title' => $title, 'ismenu' => 0, 'status' => 'normal'];
         }
         $this->model->isUpdate(false)->saveAll($ruleArr);
+    }
+
+    /**
+     * 重写控制器源码中的命名空间与类名，用于隔离反射解析
+     * @param string $classContent
+     * @param string $shortClass 原短类名（含后缀）
+     * @param string $uniqueName 新短类名
+     * @return string
+     * @throws Exception
+     */
+    protected function rewriteControllerClassSource($classContent, $shortClass, $uniqueName)
+    {
+        $pattern = '/\bclass\s+' . preg_quote($shortClass, '/') . '(?=\s|\{)/';
+        $classContent = preg_replace($pattern, 'class ' . $uniqueName, $classContent, 1, $classCount);
+        $classContent = preg_replace('/\bnamespace\s+[^;{]+(?=\s*[;{])/', 'namespace ' . __NAMESPACE__, (string)$classContent, 1, $namespaceCount);
+        if ($classCount !== 1 || $namespaceCount !== 1) {
+            throw new Exception('Unable to parse namespace or class name from controller source');
+        }
+        return $classContent;
     }
 
     //获取主键

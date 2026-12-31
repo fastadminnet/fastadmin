@@ -11,9 +11,7 @@ use think\Config;
  */
 class Builder
 {
-
     /**
-     *
      * @var \think\View
      */
     public $view = null;
@@ -25,7 +23,6 @@ class Builder
     protected $classes = [];
 
     /**
-     *
      * @param array $classes
      */
     public function __construct($classes = [])
@@ -36,28 +33,29 @@ class Builder
 
     protected function extractAnnotations()
     {
+        $allClassAnnotation = [];
+        $allClassMethodAnnotation = [];
         foreach ($this->classes as $class) {
             $classAnnotation = Extractor::getClassAnnotations($class);
             // 如果忽略
             if (isset($classAnnotation['ApiInternal'])) {
                 continue;
             }
-            Extractor::getClassMethodAnnotations($class);
+            $allClassAnnotation[$class] = $classAnnotation;
+            $allClassMethodAnnotation[$class] = Extractor::getClassMethodAnnotations($class);
             //Extractor::getClassPropertyValues($class);
         }
-        $allClassAnnotation = Extractor::getAllClassAnnotations();
-        $allClassMethodAnnotation = Extractor::getAllClassMethodAnnotations();
         //$allClassPropertyValue = Extractor::getAllClassPropertyValues();
 
-//        foreach ($allClassMethodAnnotation as $className => &$methods) {
-//            foreach ($methods as &$method) {
-//                //权重判断
-//                if ($method && !isset($method['ApiWeigh']) && isset($allClassAnnotation[$className]['ApiWeigh'])) {
-//                    $method['ApiWeigh'] = $allClassAnnotation[$className]['ApiWeigh'];
-//                }
-//            }
-//        }
-//        unset($methods);
+        //        foreach ($allClassMethodAnnotation as $className => &$methods) {
+        //            foreach ($methods as &$method) {
+        //                //权重判断
+        //                if ($method && !isset($method['ApiWeigh']) && isset($allClassAnnotation[$className]['ApiWeigh'])) {
+        //                    $method['ApiWeigh'] = $allClassAnnotation[$className]['ApiWeigh'];
+        //                }
+        //            }
+        //        }
+        //        unset($methods);
         return [$allClassAnnotation, $allClassMethodAnnotation];
     }
 
@@ -67,15 +65,15 @@ class Builder
             return [];
         }
 
-        $headerslist = array();
+        $headerslist = [];
         foreach ($docs['ApiHeaders'] as $params) {
-            $tr = array(
+            $tr = [
                 'name'        => $params['name'] ?? '',
                 'type'        => $params['type'] ?? 'string',
                 'sample'      => $params['sample'] ?? '',
                 'required'    => $params['required'] ?? false,
                 'description' => $params['description'] ?? '',
-            );
+            ];
             $headerslist[] = $tr;
         }
 
@@ -92,18 +90,18 @@ class Builder
             'integer' => 'number',
             'file'    => 'file',
         ];
-        $paramslist = array();
+        $paramslist = [];
         foreach ($docs['ApiParams'] as $params) {
             $type = strtolower($params['type'] ?? 'string');
             $inputtype = $typeArr[$type] ?? ($params['name'] == 'password' ? 'password' : 'text');
-            $tr = array(
+            $tr = [
                 'name'        => $params['name'],
                 'type'        => $type,
                 'inputtype'   => $inputtype,
                 'sample'      => $params['sample'] ?? '',
                 'required'    => $params['required'] ?? true,
                 'description' => $params['description'] ?? '',
-            );
+            ];
             $paramslist[] = $tr;
         }
 
@@ -116,15 +114,15 @@ class Builder
             return [];
         }
 
-        $headerslist = array();
+        $headerslist = [];
         foreach ($docs['ApiReturnHeaders'] as $params) {
-            $tr = array(
+            $tr = [
                 'name'        => $params['name'] ?? '',
                 'type'        => 'string',
                 'sample'      => $params['sample'] ?? '',
                 'required'    => isset($params['required']) && $params['required'] ? 'Yes' : 'No',
                 'description' => $params['description'] ?? '',
-            );
+            ];
             $headerslist[] = $tr;
         }
 
@@ -137,31 +135,55 @@ class Builder
             return [];
         }
 
-        $paramslist = array();
+        $paramslist = [];
         foreach ($st_params['ApiReturnParams'] as $params) {
-            $tr = array(
+            $tr = [
                 'name'        => $params['name'] ?? '',
                 'type'        => $params['type'] ?? 'string',
                 'sample'      => $params['sample'] ?? '',
                 'description' => $params['description'] ?? '',
-            );
+            ];
             $paramslist[] = $tr;
         }
 
         return $paramslist;
     }
 
+    /**
+     * 提取注解参数值（兼容位置参数、命名参数与嵌套数组）
+     * @param mixed $value
+     * @param mixed $default
+     * @return mixed
+     */
+    protected function getAnnotationValue($value, $default = '')
+    {
+        if (is_scalar($value)) {
+            return $value;
+        }
+        if (is_array($value)) {
+            if (isset($value['data']) && is_scalar($value['data'])) {
+                return $value['data'];
+            }
+            foreach ($value as $item) {
+                if (is_scalar($item)) {
+                    return $item;
+                }
+            }
+        }
+        return $default;
+    }
+
     protected function generateBadgeForMethod($data)
     {
-        $method = strtoupper(is_array($data['ApiMethod'][0]) ? $data['ApiMethod'][0]['data'] : $data['ApiMethod'][0]);
-        $labes = array(
+        $method = strtoupper((string)$this->getAnnotationValue($data['ApiMethod'][0] ?? null, 'get'));
+        $labes = [
             'POST'    => 'label-primary',
             'GET'     => 'label-success',
             'PUT'     => 'label-warning',
             'DELETE'  => 'label-danger',
             'PATCH'   => 'label-default',
             'OPTIONS' => 'label-info'
-        );
+        ];
 
         return $labes[$method] ?? $labes['GET'];
     }
@@ -176,53 +198,59 @@ class Builder
             if (isset($allClassAnnotation['ApiInternal'])) {
                 continue;
             }
-            $sector = isset($allClassAnnotation['ApiSector']) ? $allClassAnnotation['ApiSector'][0] : $allClassAnnotation['ApiTitle'][0];
-            $sectorArr[$sector] = isset($allClassAnnotation['ApiWeigh']) ? $allClassAnnotation['ApiWeigh'][0] : 0;
+            $sector = isset($allClassAnnotation['ApiSector'][0])
+                ? (string)$this->getAnnotationValue($allClassAnnotation['ApiSector'][0])
+                : (string)$this->getAnnotationValue($allClassAnnotation['ApiTitle'][0] ?? '');
+            if ($sector === '') {
+                continue;
+            }
+            $sectorArr[$sector] = isset($allClassAnnotation['ApiWeigh'][0]) ? $this->getAnnotationValue($allClassAnnotation['ApiWeigh'][0], 0) : 0;
         }
         unset($allClassAnnotation);
 
         arsort($sectorArr);
-        $routes = include_once CONF_PATH . 'route.php';
+        $routes = include CONF_PATH . 'route.php';
+        $routes = is_array($routes) ? $routes : [];
         $subdomain = false;
         if (config('url_domain_deploy') && isset($routes['__domain__']) && isset($routes['__domain__']['api']) && $routes['__domain__']['api']) {
             $subdomain = true;
         }
         $counter = 0;
         $section = null;
-        $weigh = 0;
         $docsList = [];
         foreach ($allClassMethodAnnotations as $class => $methods) {
             foreach ($methods as $name => $docs) {
-                if (isset($docs['ApiSector'][0])) {
-                    $section = is_array($docs['ApiSector'][0]) ? $docs['ApiSector'][0]['data'] : $docs['ApiSector'][0];
-                } else {
-                    $section = $class;
-                }
                 if (0 === count($docs)) {
                     continue;
                 }
-                $route = is_array($docs['ApiRoute'][0]) ? $docs['ApiRoute'][0]['data'] : $docs['ApiRoute'][0];
+                $section = isset($docs['ApiSector'][0])
+                    ? (string)$this->getAnnotationValue($docs['ApiSector'][0], (string)$class)
+                    : $class;
+                if ($section === '') {
+                    $section = $class;
+                }
+                $route = (string)$this->getAnnotationValue($docs['ApiRoute'][0] ?? '', '');
                 if ($subdomain) {
-                    $route = substr($route, 4);
+                    $route = preg_replace('#^/api(?=/|$)#', '', $route);
                 }
                 $route = str_replace('.', '/', $route);
                 $docsList[$section][$name] = [
                     'id'                => $counter,
-                    'method'            => is_array($docs['ApiMethod'][0]) ? $docs['ApiMethod'][0]['data'] : $docs['ApiMethod'][0],
+                    'method'            => $this->getAnnotationValue($docs['ApiMethod'][0] ?? null, 'get'),
                     'methodLabel'       => $this->generateBadgeForMethod($docs),
                     'section'           => $section,
                     'route'             => $route,
-                    'title'             => is_array($docs['ApiTitle'][0]) ? $docs['ApiTitle'][0]['data'] : $docs['ApiTitle'][0],
-                    'summary'           => is_array($docs['ApiSummary'][0]) ? $docs['ApiSummary'][0]['data'] : $docs['ApiSummary'][0],
-                    'body'              => isset($docs['ApiBody'][0]) ? (is_array($docs['ApiBody'][0]) ? $docs['ApiBody'][0]['data'] : $docs['ApiBody'][0]) : '',
+                    'title'             => $this->getAnnotationValue($docs['ApiTitle'][0] ?? null, ''),
+                    'summary'           => $this->getAnnotationValue($docs['ApiSummary'][0] ?? null, ''),
+                    'body'              => isset($docs['ApiBody'][0]) ? $this->getAnnotationValue($docs['ApiBody'][0], '') : '',
                     'headersList'       => $this->generateHeadersTemplate($docs),
                     'paramsList'        => $this->generateParamsTemplate($docs),
                     'returnHeadersList' => $this->generateReturnHeadersTemplate($docs),
                     'returnParamsList'  => $this->generateReturnParamsTemplate($docs),
-                    'weigh'             => is_array($docs['ApiWeigh'][0]) ? $docs['ApiWeigh'][0]['data'] : $docs['ApiWeigh'][0],
-                    'return'            => isset($docs['ApiReturn']) ? (is_array($docs['ApiReturn'][0]) ? $docs['ApiReturn'][0]['data'] : $docs['ApiReturn'][0]) : '',
-                    'needLogin'         => $docs['ApiPermissionLogin'][0],
-                    'needRight'         => $docs['ApiPermissionRight'][0],
+                    'weigh'             => $this->getAnnotationValue($docs['ApiWeigh'][0] ?? null, 0),
+                    'return'            => isset($docs['ApiReturn'][0]) ? $this->getAnnotationValue($docs['ApiReturn'][0], '') : '',
+                    'needLogin'         => $docs['ApiPermissionLogin'][0] ?? false,
+                    'needRight'         => $docs['ApiPermissionRight'][0] ?? false,
                 ];
                 $counter++;
             }

@@ -10,7 +10,6 @@ use think\Exception;
 
 class Min extends Command
 {
-
     /**
      * 路径和文件名配置
      */
@@ -43,36 +42,24 @@ class Min extends Command
         if (!$resource || !in_array($resource, ['js', 'css', 'all'])) {
             throw new Exception('Please input correct resource name');
         }
+        if (!in_array($optimize, ['uglify', 'closure', 'none'], true)) {
+            throw new Exception('Please input correct optimize type');
+        }
 
         $moduleArr = $module == 'all' ? ['frontend', 'backend'] : [$module];
         $resourceArr = $resource == 'all' ? ['js', 'css'] : [$resource];
 
         $minPath = __DIR__ . DS . 'Min' . DS;
         $publicPath = ROOT_PATH . 'public' . DS;
-        $tempFile = $minPath . 'temp.js';
 
-        $nodeExec = '';
-
-        if (!$nodeExec) {
-            if (IS_WIN) {
-                // Winsows下请手动配置配置该值,一般将该值配置为 '"C:\Program Files\nodejs\node.exe"'，除非你的Node安装路径有变更
-                $nodeExec = 'C:\Program Files\nodejs\node.exe';
-                if (file_exists($nodeExec)) {
-                    $nodeExec = '"' . $nodeExec . '"';
-                } else {
-                    // 如果 '"C:\Program Files\nodejs\node.exe"' 不存在，可能是node安装路径有变更
-                    // 但安装node会自动配置环境变量，直接执行 '"node.exe"' 提高第一次使用压缩打包的成功率
-                    $nodeExec = '"node.exe"';
-                }
-            } else {
-                try {
-                    $nodeExec = exec("which node");
-                    if (!$nodeExec) {
-                        throw new Exception("node environment not found!please install node first!");
-                    }
-                } catch (Exception $e) {
-                    throw new Exception($e->getMessage());
-                }
+        if (IS_WIN) {
+            // Windows下默认安装路径不存在时回退到环境变量中的 node.exe
+            $defaultNodeExec = 'C:\Program Files\nodejs\node.exe';
+            $nodeExec = file_exists($defaultNodeExec) ? $defaultNodeExec : 'node.exe';
+        } else {
+            $nodeExec = exec('which node');
+            if (!$nodeExec) {
+                throw new Exception('node environment not found!please install node first!');
             }
         }
 
@@ -93,39 +80,58 @@ class Min extends Command
                 //源文件
                 $from = $data["{$res}BasePath"] . $data["{$res}BaseName"] . '.' . $res;
                 if (!is_file($from)) {
-                    $output->error("{$res} source file not found!file:{$from}");
-                    continue;
+                    throw new Exception("{$res} source file not found!file:{$from}");
                 }
-                if ($res == "js") {
+                if ($res == 'js') {
                     $content = file_get_contents($from);
                     preg_match("/require\.config\(\{[\r\n]?[\n]?+(.*?)[\r\n]?[\n]?}\);/is", $content, $matches);
                     if (!isset($matches[1])) {
-                        $output->error("js config not found!");
-                        continue;
+                        throw new Exception("js config not found in file:{$from}");
                     }
                     $config = preg_replace("/(urlArgs|baseUrl):(.*)\n/", '', $matches[1]);
                     $config = preg_replace("/('tableexport'):(.*)\,\n/", "'tableexport': 'empty:',\n", $config);
                     $data['config'] = $config;
                 }
-                // 生成压缩文件
-                $this->writeToFile($res, $data, $tempFile);
 
-                $output->info("Compress " . $data["{$res}BaseName"] . ".{$res}");
+                $output->info('Compress ' . $data["{$res}BaseName"] . ".{$res}");
 
-                // 执行压缩
-                $command = "{$nodeExec} \"{$minPath}r.js\" -o \"{$tempFile}\" >> \"{$minPath}node.log\"";
-                if ($output->isDebug()) {
-                    $output->warning($command);
+                // 每次使用独立临时文件并在结束后清理，避免并发冲突与源码目录残留
+                $tempFile = sys_get_temp_dir() . DS . 'fa_min_' . md5(uniqid('', true)) . '.js';
+                try {
+                    $this->writeToFile($res, $data, $tempFile);
+                    $command = escapeshellarg($nodeExec) . ' ' . escapeshellarg($minPath . 'r.js') . ' -o ' . escapeshellarg($tempFile);
+                    if ($output->isDebug()) {
+                        $output->warning($command);
+                    }
+                    $cmdOutput = [];
+                    $exitCode = $this->runMinifierCommand($command, $cmdOutput);
+                    if ($cmdOutput) {
+                        $output->writeln($cmdOutput);
+                    }
+                    if ($exitCode !== 0) {
+                        throw new Exception("Build failed with exit code {$exitCode}: " . implode("\n", $cmdOutput));
+                    }
+                } finally {
+                    if (is_file($tempFile)) {
+                        @unlink($tempFile);
+                    }
                 }
-                echo exec($command);
             }
         }
 
-        if (!$output->isDebug()) {
-            @unlink($tempFile);
-        }
+        $output->info('Build Successed!');
+    }
 
-        $output->info("Build Successed!");
+    /**
+     * 执行压缩子进程并返回退出码
+     * @param string $command
+     * @param array  $cmdOutput
+     * @return int
+     */
+    protected function runMinifierCommand($command, &$cmdOutput = [])
+    {
+        exec($command . ' 2>&1', $cmdOutput, $exitCode);
+        return (int)$exitCode;
     }
 
     /**
@@ -145,10 +151,14 @@ class Min extends Command
         $stub = file_get_contents($this->getStub($name));
         $content = str_replace($search, $replace, $stub);
 
-        if (!is_dir(dirname($pathname))) {
-            mkdir(strtolower(dirname($pathname)), 0755, true);
+        if (!is_dir(dirname($pathname)) && !mkdir(dirname($pathname), 0755, true) && !is_dir(dirname($pathname))) {
+            throw new Exception('Unable to create directory:' . dirname($pathname));
         }
-        return file_put_contents($pathname, $content);
+        $result = file_put_contents($pathname, $content);
+        if ($result === false) {
+            throw new Exception('Unable to write file:' . $pathname);
+        }
+        return $result;
     }
 
     /**

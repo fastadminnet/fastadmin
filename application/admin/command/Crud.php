@@ -11,7 +11,6 @@ use think\console\Output;
 use think\Db;
 use think\Exception;
 use think\exception\ErrorException;
-use think\exception\PDOException;
 use think\Lang;
 use think\Loader;
 
@@ -24,6 +23,8 @@ class Crud extends Command
         'and',
         'array',
         'as',
+        'bool',
+        'boolean',
         'break',
         'callable',
         'case',
@@ -36,6 +37,7 @@ class Crud extends Command
         'default',
         'die',
         'do',
+        'double',
         'echo',
         'else',
         'elseif',
@@ -46,10 +48,14 @@ class Crud extends Command
         'endif',
         'endswitch',
         'endwhile',
+        'enum',
         'eval',
         'exit',
         'extends',
+        'false',
         'final',
+        'float',
+        'fn',
         'for',
         'foreach',
         'function',
@@ -61,29 +67,44 @@ class Crud extends Command
         'include_once',
         'instanceof',
         'insteadof',
+        'int',
+        'integer',
         'interface',
         'isset',
+        'iterable',
         'list',
+        'match',
+        'mixed',
         'namespace',
+        'never',
         'new',
+        'null',
+        'object',
         'or',
+        'parent',
         'print',
         'private',
         'protected',
         'public',
+        'readonly',
         'require',
         'require_once',
         'return',
+        'self',
         'static',
+        'string',
         'switch',
         'throw',
         'trait',
+        'true',
         'try',
         'unset',
         'use',
         'var',
+        'void',
         'while',
-        'xor'
+        'xor',
+        'yield'
     ];
 
     /**
@@ -316,13 +337,13 @@ class Crud extends Command
         //是否启用导入功能
         $import = $input->getOption('import');
 
-        if (!$table) {
-            throw new Exception('table name can\'t empty');
+        if (!$table || !preg_match('/^[a-zA-Z0-9_]+$/', $table)) {
+            throw new Exception('table name is invalid');
         }
 
 
         //是否生成菜单
-        $menu = $input->getOption("menu");
+        $menu = $input->getOption('menu');
         //关联表
         $relation = $input->getOption('relation');
         //自定义关联表模型
@@ -335,6 +356,22 @@ class Crud extends Command
         $relationPrimaryKey = $input->getOption('relationprimarykey');
         //关联表显示字段
         $relationFields = $input->getOption('relationfields');
+        if ($relation) {
+            foreach ($relation as $index => $relationTable) {
+                if (!preg_match('/^[a-zA-Z0-9_]+$/', (string)$relationTable)) {
+                    throw new Exception('relation table name is invalid');
+                }
+                $modeValue = strtolower((string)($relationMode[$index] ?? 'belongsto'));
+                if (!in_array($modeValue, ['hasone', 'belongsto', 'hasmany'], true)) {
+                    throw new Exception('relation mode is not supported:' . $modeValue);
+                }
+                $foreignKeyValue = $relationForeignKey[$index] ?? '';
+                $primaryKeyValue = $relationPrimaryKey[$index] ?? '';
+                if (!preg_match('/^[a-zA-Z0-9_]*$/', (string)$foreignKeyValue) || !preg_match('/^[a-zA-Z0-9_]*$/', (string)$primaryKeyValue)) {
+                    throw new Exception('relation key is invalid');
+                }
+            }
+        }
         //关联表显示字段
         $relationController = $input->getOption('relationcontroller');
         //复选框后缀
@@ -427,7 +464,8 @@ class Crud extends Command
         $prefix = Config::get($db . '.prefix');
 
         //系统表无法生成，防止后台错乱
-        if (in_array(str_replace($prefix, "", $table), $this->systemTables)) {
+        $unprefixedTable = $prefix !== '' && stripos($table, $prefix) === 0 ? substr($table, strlen($prefix)) : $table;
+        if (in_array(strtolower($unprefixedTable), $this->systemTables, true) || $unprefixedTable === '') {
             throw new Exception('system table can\'t be crud');
         }
 
@@ -437,18 +475,20 @@ class Crud extends Command
         $validateModuleName = $local ? $moduleName : 'common';
 
         //检查主表
-        $modelName = $table = stripos($table, $prefix) === 0 ? substr($table, strlen($prefix)) : $table;
+        $modelName = $table = $unprefixedTable;
         $modelTableType = 'table';
         $modelTableTypeName = $modelTableName = $modelName;
         $modelTableInfo = null;
         if (!$input->getOption('delete')) {
-            $modelTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$modelTableName}'", [], true);
+            $likeTableName = str_replace('_', '\\_', $modelTableName);
+            $modelTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$likeTableName}'", [], true);
             if (!$modelTableInfo) {
                 $modelTableType = 'name';
                 $modelTableName = $prefix . $modelName;
-                $modelTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$modelTableName}'", [], true);
+                $likeTableName = str_replace('_', '\\_', $modelTableName);
+                $modelTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$likeTableName}'", [], true);
                 if (!$modelTableInfo) {
-                    throw new Exception("table not found");
+                    throw new Exception('table not found');
                 }
             }
             $modelTableInfo = $modelTableInfo[0];
@@ -461,20 +501,37 @@ class Crud extends Command
             $relations = [];
 
             foreach ($relationArr as $index => $relationTable) {
-                $relationName = stripos($relationTable, $prefix) === 0 ? substr($relationTable, strlen($prefix)) : $relationTable;
+                if (!preg_match('/^[a-zA-Z0-9_]+$/', (string)$relationTable)) {
+                    throw new Exception('relation table name is invalid');
+                }
+                $relationName = $prefix !== '' && stripos($relationTable, $prefix) === 0 ? substr($relationTable, strlen($prefix)) : $relationTable;
+                if ($relationName === '') {
+                    throw new Exception('relation table name is invalid');
+                }
                 $relationTableType = 'table';
                 $relationTableTypeName = $relationTableName = $relationName;
-                $relationTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$relationTableName}'", [], true);
+                $likeRelationTableName = str_replace('_', '\\_', $relationTableName);
+                $relationTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$likeRelationTableName}'", [], true);
                 if (!$relationTableInfo) {
                     $relationTableType = 'name';
                     $relationTableName = $prefix . $relationName;
-                    $relationTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$relationTableName}'", [], true);
+                    $likeRelationTableName = str_replace('_', '\\_', $relationTableName);
+                    $relationTableInfo = $dbconnect->query("SHOW TABLE STATUS LIKE '{$likeRelationTableName}'", [], true);
                     if (!$relationTableInfo) {
-                        throw new Exception("relation table not found");
+                        throw new Exception('relation table not found');
                     }
                 }
                 $relationTableInfo = $relationTableInfo[0];
                 $relationModel = $relationModels[$index] ?? '';
+                $relationModeValue = strtolower($relationMode[$index] ?? 'belongsto');
+                if (!in_array($relationModeValue, ['hasone', 'belongsto', 'hasmany'], true)) {
+                    throw new Exception('relation mode is not supported:' . $relationModeValue);
+                }
+                $relationForeignKeyValue = $relationForeignKey[$index] ?? '';
+                $relationPrimaryKeyValue = $relationPrimaryKey[$index] ?? '';
+                if (!preg_match('/^[a-zA-Z0-9_]*$/', (string)$relationForeignKeyValue) || !preg_match('/^[a-zA-Z0-9_]*$/', (string)$relationPrimaryKeyValue)) {
+                    throw new Exception('relation key is invalid');
+                }
 
                 list($relationNamespace, $relationName, $relationFile) = $this->getModelData($modelModuleName, $relationModel, $relationName);
 
@@ -498,13 +555,13 @@ class Crud extends Command
                     //关联模式
                     'relationFields'        => isset($relationFields[$index]) ? explode(',', $relationFields[$index]) : [],
                     //关联模式
-                    'relationMode'          => $relationMode[$index] ?? 'belongsto',
+                    'relationMode'          => $relationModeValue,
                     //关联模型控制器
                     'relationController'    => $relationController[$index] ?? '',
                     //关联表外键
-                    'relationForeignKey'    => $relationForeignKey[$index] ?? '',
+                    'relationForeignKey'    => $relationForeignKeyValue,
                     //关联表主键
-                    'relationPrimaryKey'    => $relationPrimaryKey[$index] ?? '',
+                    'relationPrimaryKey'    => $relationPrimaryKeyValue,
                 ];
             }
         }
@@ -554,7 +611,7 @@ class Crud extends Command
                 $output->info("Are you sure you want to delete all those files?  Type 'yes' to continue: ");
                 $line = fgets(defined('STDIN') ? STDIN : fopen('php://stdin', 'r'));
                 if (trim($line) != 'yes') {
-                    throw new Exception("Operation is aborted!");
+                    throw new Exception('Operation is aborted!');
                 }
             }
             foreach ($readyFiles as $k => $v) {
@@ -582,10 +639,10 @@ class Crud extends Command
 
             //继续删除菜单
             if ($menu) {
-                exec("php think menu -c {$controllerUrl} -d 1 -f 1");
+                $this->runThinkCommand(['menu', '-c', $controllerUrl, '-d', '1', '-f', '1']);
             }
 
-            $output->info("Delete Successed");
+            $output->info('Delete Successed');
             return;
         }
 
@@ -607,17 +664,14 @@ class Crud extends Command
         require $adminPath . 'common.php';
 
         //从数据库中获取表字段信息
-        $sql = "SELECT * FROM `information_schema`.`columns` "
-            . "WHERE TABLE_SCHEMA = ? AND table_name = ? "
-            . "ORDER BY ORDINAL_POSITION";
+        $sql = 'SELECT * FROM `information_schema`.`columns` '
+            . 'WHERE TABLE_SCHEMA = ? AND table_name = ? '
+            . 'ORDER BY ORDINAL_POSITION';
         //加载主表的列
         $columnList = $dbconnect->query($sql, [$dbname, $modelTableName]);
         $fieldArr = [];
         foreach ($columnList as $k => $v) {
-            $columnType = strtoupper(substr($v['COLUMN_TYPE'], 0, strpos($v['COLUMN_TYPE'], '(')));
-            if (in_array($columnType, $this->disabledColumnType)) {
-                throw new Exception('Column type not supported: ' . $columnType);
-            }
+            $this->assertColumnTypeSupported($v);
             $fieldArr[] = $v['COLUMN_NAME'];
         }
 
@@ -627,10 +681,7 @@ class Crud extends Command
 
             $relationFieldList = [];
             foreach ($relationColumnList as $k => $v) {
-                $columnType = strtoupper(substr($v['COLUMN_TYPE'], 0, strpos($v['COLUMN_TYPE'], '(')));
-                if (in_array($columnType, $this->disabledColumnType)) {
-                    throw new Exception('Column type not supported: ' . $columnType);
-                }
+                $this->assertColumnTypeSupported($v);
                 $relationFieldList[] = $v['COLUMN_NAME'];
             }
             if (!$relation['relationPrimaryKey']) {
@@ -682,7 +733,7 @@ class Crud extends Command
         //如果是关联模型
         foreach ($relations as $index => &$relation) {
             if ($relation['relationMode'] == 'hasone') {
-                $relationForeignKey = $relation['relationForeignKey'] ?: $table . "_id";
+                $relationForeignKey = $relation['relationForeignKey'] ?: $table . '_id';
                 $relationPrimaryKey = $relation['relationPrimaryKey'] ?: $priKey;
 
                 if (!in_array($relationForeignKey, $relation['relationFieldList'])) {
@@ -692,8 +743,8 @@ class Crud extends Command
                     throw new Exception('table [' . $modelTableName . '] must be contain field [' . $relationPrimaryKey . ']');
                 }
             } elseif ($relation['relationMode'] == 'belongsto') {
-                $relationForeignKey = $relation['relationForeignKey'] ?: Loader::parseName($relation['relationName']) . "_id";
-                $relationPrimaryKey = $relation['relationPrimaryKey'] ?: $relation['relationPriKey'];
+                $relationForeignKey = $relation['relationForeignKey'] ?: Loader::parseName($relation['relationName']) . '_id';
+                $relationPrimaryKey = $relation['relationPrimaryKey'] ?: $priKey;
                 if (!in_array($relationForeignKey, $fieldArr)) {
                     throw new Exception('table [' . $modelTableName . '] must be contain field [' . $relationForeignKey . ']');
                 }
@@ -701,7 +752,7 @@ class Crud extends Command
                     throw new Exception('relation table [' . $relation['relationTableName'] . '] must be contain field [' . $relationPrimaryKey . ']');
                 }
             } elseif ($relation['relationMode'] == 'hasmany') {
-                $relationForeignKey = $relation['relationForeignKey'] ?: $table . "_id";
+                $relationForeignKey = $relation['relationForeignKey'] ?: $table . '_id';
                 $relationPrimaryKey = $relation['relationPrimaryKey'] ?: $priKey;
                 if (!in_array($relationForeignKey, $relation['relationFieldList'])) {
                     throw new Exception('relation table [' . $relation['relationTableName'] . '] must be contain field [' . $relationForeignKey . ']');
@@ -768,9 +819,8 @@ EOD;
                 }
                 //保留字段不能修改和添加
                 if ($v['COLUMN_KEY'] != 'PRI' && !in_array($field, $this->reservedField) && !in_array($field, $this->ignoreFields)) {
-
                     // 如果是number类型时增加一个步长
-                    $step = $inputType == 'number' && $v['NUMERIC_SCALE'] > 0 ? "0." . str_repeat(0, $v['NUMERIC_SCALE'] - 1) . "1" : 0;
+                    $step = $inputType == 'number' && $v['NUMERIC_SCALE'] > 0 ? '0.' . str_repeat(0, $v['NUMERIC_SCALE'] - 1) . '1' : 0;
 
                     $attrArr = ['id' => "c-{$field}"];
                     $cssClassArr = ['form-control'];
@@ -799,7 +849,7 @@ EOD;
                         $attrArr['class'] = implode(' ', $cssClassArr);
                         if ($v['DATA_TYPE'] == 'set') {
                             $attrArr['multiple'] = '';
-                            $fieldName .= "[]";
+                            $fieldName .= '[]';
                         }
                         $attrArr['name'] = $fieldName;
 
@@ -817,27 +867,27 @@ EOD;
                     } elseif ($inputType == 'datetime') {
                         $cssClassArr[] = 'datetimepicker';
                         $attrArr['class'] = implode(' ', $cssClassArr);
-                        $format = "YYYY-MM-DD HH:mm:ss";
-                        $phpFormat = "Y-m-d H:i:s";
+                        $format = 'YYYY-MM-DD HH:mm:ss';
+                        $phpFormat = 'Y-m-d H:i:s';
                         $fieldFunc = '';
                         switch ($v['DATA_TYPE']) {
                             case 'year':
-                                $format = "YYYY";
+                                $format = 'YYYY';
                                 $phpFormat = 'Y';
                                 break;
                             case 'date':
-                                $format = "YYYY-MM-DD";
+                                $format = 'YYYY-MM-DD';
                                 $phpFormat = 'Y-m-d';
                                 break;
                             case 'time':
-                                $format = "HH:mm:ss";
+                                $format = 'HH:mm:ss';
                                 $phpFormat = 'H:i:s';
                                 break;
                             case 'timestamp':
                                 $fieldFunc = 'datetime';
-                            // no break
+                                // no break
                             case 'datetime':
-                                $format = "YYYY-MM-DD HH:mm:ss";
+                                $format = 'YYYY-MM-DD HH:mm:ss';
                                 $phpFormat = 'Y-m-d H:i:s';
                                 break;
                             default:
@@ -849,7 +899,7 @@ EOD;
                         }
                         $defaultDateTime = "{:date('{$phpFormat}')}";
                         $attrArr['data-date-format'] = $format;
-                        $attrArr['data-use-current'] = "true";
+                        $attrArr['data-use-current'] = 'true';
                         $formAddElement = Form::text($fieldName, $defaultDateTime, $attrArr);
                         $formEditElement = Form::text($fieldName, ($fieldFunc ? "{:\$row.{$field}?{$fieldFunc}(\$row.{$field}):''}" : "{\$row.{$field}{$fieldFunc}}"), $attrArr);
                     } elseif ($inputType == 'datetimerange') {
@@ -857,12 +907,12 @@ EOD;
                         $attrArr['class'] = implode(' ', $cssClassArr);
                         $attrArr['data-locale'] = '{"format":"YYYY-MM-DD HH:mm:ss"}';
                         $fieldFunc = '';
-                        $defaultDateTime = "";
+                        $defaultDateTime = '';
                         $formAddElement = Form::text($fieldName, $defaultDateTime, $attrArr);
                         $formEditElement = Form::text($fieldName, $editValue, $attrArr);
                     } elseif ($inputType == 'checkbox' || $inputType == 'radio') {
                         unset($attrArr['data-rule']);
-                        $fieldName = $inputType == 'checkbox' ? $fieldName .= "[]" : $fieldName;
+                        $fieldName = $inputType == 'checkbox' ? $fieldName .= '[]' : $fieldName;
                         $attrArr['name'] = "row[{$fieldName}]";
 
                         $this->getEnum($getEnumArr, $controllerAssignList, $field, $itemArr, $inputType);
@@ -900,12 +950,12 @@ EOD;
                         $formEditElement = $this->getReplacedStub('html/' . $inputType . '-edit', ['field' => $field, 'fieldName' => $fieldName, 'fieldYes' => $yes, 'fieldNo' => $no, 'attrStr' => Form::attributes($attrArr), 'fieldValue' => "{\$row.{$field}}", 'fieldSwitchClass' => "{neq name=\"\$row.{$field}\" value=\"{$yes}\"}fa-flip-horizontal text-gray{/neq}"]);
                     } elseif ($inputType == 'citypicker') {
                         $attrArr['class'] = implode(' ', $cssClassArr);
-                        $attrArr['data-toggle'] = "city-picker";
+                        $attrArr['data-toggle'] = 'city-picker';
                         $formAddElement = sprintf("<div class='control-relative'>%s</div>", Form::input('text', $fieldName, $defaultValue, $attrArr));
                         $formEditElement = sprintf("<div class='control-relative'>%s</div>", Form::input('text', $fieldName, $editValue, $attrArr));
                     } elseif ($inputType == 'tagsinput') {
                         $attrArr['class'] = implode(' ', $cssClassArr);
-                        $attrArr['data-role'] = "tagsinput";
+                        $attrArr['data-role'] = 'tagsinput';
                         $formAddElement = Form::input('text', $fieldName, $defaultValue, $attrArr);
                         $formEditElement = Form::input('text', $fieldName, $editValue, $attrArr);
                     } elseif ($inputType == 'fieldlist') {
@@ -939,7 +989,7 @@ EOD;
                                 }
                             }
                             $selectpageController = str_replace('_', '/', $selectpageTable);
-                            $attrArr['data-source'] = $selectpageController . "/index";
+                            $attrArr['data-source'] = $selectpageController . '/index';
                             //如果是类型表需要特殊处理下
                             if ($selectpageController == 'category') {
                                 $attrArr['data-source'] = 'category/selectpage';
@@ -1018,11 +1068,11 @@ EOD;
                 }
 
                 //过滤text类型字段
-                if (!preg_match("/text$/i", $v['DATA_TYPE']) && $inputType != 'fieldlist') {
+                if (!preg_match('/text$/i', $v['DATA_TYPE']) && $inputType != 'fieldlist') {
                     //主键
                     if ($v['COLUMN_KEY'] == 'PRI' && !$priDefined) {
                         $priDefined = true;
-                        $javascriptList[] = "{checkbox: true}";
+                        $javascriptList[] = '{checkbox: true}';
                     }
                     if ($this->deleteTimeField == $field) {
                         $recyclebinHtml = $this->getReplacedStub('html/recyclebin-html', ['controllerUrl' => $controllerUrl]);
@@ -1047,14 +1097,14 @@ EOD;
                     $relationFieldText = ucfirst(strtolower($relation['relationName'])) . ' List';
                     // 语言列表
                     if ($relation['relationTableInfo']['Comment']) {
-                        $langList[] = $this->getLangItem($relationFieldText, rtrim($relation['relationTableInfo']['Comment'], "表") . "列表");
+                        $langList[] = $this->getLangItem($relationFieldText, rtrim($relation['relationTableInfo']['Comment'], '表') . '列表');
                     }
 
                     $relationTableName = $relation['relationTableName'];
                     $relationTableName = stripos($relationTableName, $prefix) === 0 ? substr($relationTableName, strlen($prefix)) : $relationTableName;
 
                     list($realtionControllerNamespace, $realtionControllerName, $realtionControllerFile, $realtionControllerArr) = $this->getControllerData($moduleName, $relation['relationController'], $relationTableName);
-                    $realtionControllerArr = array_map("strtolower", $realtionControllerArr);
+                    $realtionControllerArr = array_map('strtolower', $realtionControllerArr);
                     if (count($realtionControllerArr) > 1) {
                         $realtionControllerArr = [implode('.', $realtionControllerArr)];
                     }
@@ -1067,7 +1117,22 @@ EOD;
                     //echo "php think crud -t {$relation['relationTableName']} -c {$relation['relationController']} -m {$relation['relationModel']} -i " . implode(',', $relation['relationFields']);
                     //不存在关联表控制器的情况下才进行生成
                     if (!is_file($realtionControllerFile)) {
-                        exec("php think crud -t {$relation['relationTableName']} -c {$relation['relationController']} -m {$relation['relationModel']} -i " . implode(',', $relation['relationFields']));
+                        $crudArgs = ['crud', '-t', $relation['relationTableName']];
+                        if ($relation['relationController']) {
+                            $crudArgs[] = '-c';
+                            $crudArgs[] = $relation['relationController'];
+                        }
+                        if ($relation['relationModel']) {
+                            $crudArgs[] = '-m';
+                            $crudArgs[] = $relation['relationModel'];
+                        }
+                        $crudArgs[] = '-i';
+                        $crudArgs[] = implode(',', $relation['relationFields']);
+                        $crudArgs[] = '--db';
+                        $crudArgs[] = (string)$db;
+                        $crudArgs[] = '-l';
+                        $crudArgs[] = $local ? '1' : '0';
+                        $this->runThinkCommand($crudArgs);
                     }
                 }
                 foreach ($relation['relationColumnList'] as $k => $v) {
@@ -1076,14 +1141,14 @@ EOD;
                         continue;
                     }
 
-                    $relationField = strtolower($relation['relationName']) . "." . $v['COLUMN_NAME'];
+                    $relationField = strtolower($relation['relationName']) . '.' . $v['COLUMN_NAME'];
                     // 语言列表
                     if ($v['COLUMN_COMMENT'] != '') {
                         $langList[] = $this->getLangItem($relationField, $v['COLUMN_COMMENT']);
                     }
 
                     //过滤text类型字段
-                    if (!preg_match("/text$/i", $v['DATA_TYPE'])) {
+                    if (!preg_match('/text$/i', $v['DATA_TYPE'])) {
                         //构造JS列信息
                         $javascriptList[] = $this->getJsColumn($relationField, $v['DATA_TYPE'], '', [], $v);
                     }
@@ -1091,7 +1156,7 @@ EOD;
             }
 
             //JS最后一列加上操作列
-            $javascriptList[] = str_repeat(" ", 24) . "{field: 'operate', title: __('Operate'), table: table, events: Table.api.events.operate, " . ($operateButtonList ? "buttons: [" . implode(',', $operateButtonList) . "], " : "") . "formatter: Table.api.formatter.operate}";
+            $javascriptList[] = str_repeat(' ', 24) . "{field: 'operate', title: __('Operate'), table: table, events: Table.api.events.operate, " . ($operateButtonList ? 'buttons: [' . implode(',', $operateButtonList) . '], ' : '') . 'formatter: Table.api.formatter.operate}';
             $addList = implode("\n", array_filter($addList));
             $editList = implode("\n", array_filter($editList));
             $javascriptList = implode(",\n", array_filter($javascriptList));
@@ -1099,7 +1164,7 @@ EOD;
             //数组等号对齐
             $langList = array_filter(explode(",\n", $langList . ",\n"));
             foreach ($langList as &$line) {
-                if (preg_match("/^\s+'([^']+)'\s*=>\s*'([^']+)'\s*/is", $line, $matches)) {
+                if (preg_match("/^\s+'((?:\\\\.|[^'\\\\])*)'\s*=>\s*'((?:\\\\.|[^'\\\\])*)'\s*/is", $line, $matches)) {
                     $line = "    '{$matches[1]}'" . str_pad('=>', ($this->fieldMaxLen - strlen($matches[1]) + 3), ' ', STR_PAD_LEFT) . " '{$matches[2]}'";
                 }
             }
@@ -1109,7 +1174,7 @@ EOD;
 
             $fixedColumnsJs = '';
             if (is_numeric($fixedcolumns) && $fixedcolumns) {
-                $fixedColumnsJs = "\n" . str_repeat(" ", 16) . "fixedColumns: true,\n" . str_repeat(" ", 16) . ($fixedcolumns < 0 ? "fixedNumber" : "fixedRightNumber") . ": " . $fixedcolumns . ",";
+                $fixedColumnsJs = "\n" . str_repeat(' ', 16) . "fixedColumns: true,\n" . str_repeat(' ', 16) . ($fixedcolumns < 0 ? 'fixedNumber' : 'fixedRightNumber') . ': ' . $fixedcolumns . ',';
             }
 
             //表注释
@@ -1146,7 +1211,7 @@ EOD;
                 'javascriptList'          => $javascriptList,
                 'langList'                => $langList,
                 'softDeleteClassPath'     => in_array($this->deleteTimeField, $fieldArr) ? "use traits\model\SoftDelete;" : '',
-                'softDelete'              => in_array($this->deleteTimeField, $fieldArr) ? "use SoftDelete;" : '',
+                'softDelete'              => in_array($this->deleteTimeField, $fieldArr) ? 'use SoftDelete;' : '',
                 'modelAutoWriteTimestamp' => in_array($this->createTimeField, $fieldArr) || in_array($this->updateTimeField, $fieldArr) ? "'integer'" : 'false',
                 'createTime'              => in_array($this->createTimeField, $fieldArr) ? "'{$this->createTimeField}'" : 'false',
                 'updateTime'              => in_array($this->updateTimeField, $fieldArr) ? "'{$this->updateTimeField}'" : 'false',
@@ -1253,15 +1318,15 @@ EOD;
             // 生成语言文件
             $this->writeToFile('lang', $data, $langFile);
         } catch (ErrorException $e) {
-            throw new Exception("Code: " . $e->getCode() . "\nLine: " . $e->getLine() . "\nMessage: " . $e->getMessage() . "\nFile: " . $e->getFile());
+            throw new Exception('Code: ' . $e->getCode() . "\nLine: " . $e->getLine() . "\nMessage: " . $e->getMessage() . "\nFile: " . $e->getFile());
         }
 
         //继续生成菜单
         if ($menu) {
-            exec("php think menu -c {$controllerUrl}");
+            $this->runThinkCommand(['menu', '-c', $controllerUrl]);
         }
 
-        $output->info("Build Successed");
+        $output->info('Build Successed');
     }
 
     protected function getEnum(&$getEnum, &$controllerAssignList, $field, $itemArr = [], $inputType = '')
@@ -1272,7 +1337,7 @@ EOD;
         $fieldList = $this->getFieldListName($field);
         $methodName = 'get' . ucfirst($fieldList);
         foreach ($itemArr as $k => &$v) {
-            $v = "__('" . mb_ucfirst($v) . "')";
+            $v = "__('" . addslashes(mb_ucfirst((string)$v)) . "')";
         }
         unset($v);
         $itemString = $this->getArrayString($itemArr);
@@ -1293,7 +1358,7 @@ EOD;
             return;
         }
         $attrField = ucfirst($this->getCamelizeName($field));
-        $getAttr[] = $this->getReplacedStub("mixins" . DS . $inputType, ['field' => $field, 'methodName' => "get{$attrField}TextAttr", 'listMethodName' => "get{$attrField}List"]);
+        $getAttr[] = $this->getReplacedStub('mixins' . DS . $inputType, ['field' => $field, 'methodName' => "get{$attrField}TextAttr", 'listMethodName' => "get{$attrField}List"]);
     }
 
     protected function setAttr(&$setAttr, $field, $inputType = '')
@@ -1424,23 +1489,27 @@ EOD;
      */
     protected function getParseNameData($module, $name, $table, $type)
     {
-        $arr = [];
         if (!$name) {
-            $parseName = Loader::parseName($table, 1);
-            $name = str_replace('_', '/', $table);
+            $name = str_replace('_', '/', (string)$table);
         }
 
-        $name = str_replace(['.', '/', '\\'], '/', $name);
-        $arr = explode('/', $name);
-        $parseName = ucfirst(array_pop($arr));
+        $name = str_replace(['.', '/', '\\'], '/', (string)$name);
+        $segments = explode('/', $name);
+        foreach ($segments as $segment) {
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $segment)) {
+                throw new Exception('Name segment is invalid:' . $name);
+            }
+        }
+        $parseName = ucfirst(array_pop($segments));
+        $arr = $segments;
         $parseArr = $arr;
         array_push($parseArr, $parseName);
         //类名不能为内部关键字
-        if (in_array(strtolower($parseName), $this->internalKeywords)) {
+        if (in_array(strtolower($parseName), $this->internalKeywords, true)) {
             throw new Exception('Unable to use internal variable:' . $parseName);
         }
         $appNamespace = Config::get('app_namespace');
-        $parseNamespace = "{$appNamespace}\\{$module}\\{$type}" . ($arr ? "\\" . implode("\\", $arr) : "");
+        $parseNamespace = "{$appNamespace}\\{$module}\\{$type}" . ($arr ? '\\' . implode('\\', $arr) : '');
         $moduleDir = APP_PATH . $module . DS;
         $parseFile = $moduleDir . $type . DS . ($arr ? implode(DS, $arr) . DS : '') . $parseName . '.php';
         return [$parseNamespace, $parseName, $parseFile, $parseArr];
@@ -1461,10 +1530,14 @@ EOD;
         unset($datum);
         $content = $this->getReplacedStub($name, $data);
 
-        if (!is_dir(dirname($pathname))) {
-            mkdir(dirname($pathname), 0755, true);
+        if (!is_dir(dirname($pathname)) && !mkdir(dirname($pathname), 0755, true) && !is_dir(dirname($pathname))) {
+            throw new Exception('Unable to create directory:' . dirname($pathname));
         }
-        return file_put_contents($pathname, $content);
+        $result = file_put_contents($pathname, $content);
+        if ($result === false) {
+            throw new Exception('Unable to write file:' . $pathname);
+        }
+        return $result;
     }
 
     /**
@@ -1510,10 +1583,10 @@ EOD;
             $this->fieldMaxLen = strlen($field) > $this->fieldMaxLen ? strlen($field) : $this->fieldMaxLen;
             $content = str_replace('，', ',', $content);
             if (stripos($content, ':') !== false && stripos($content, '=') !== false) {
-                list($fieldLang, $item) = explode(':', $content);
+                list($fieldLang, $item) = explode(':', $content, 2);
                 $itemArr = [$field => $fieldLang];
                 foreach (explode(',', $item) as $k => $v) {
-                    $valArr = explode('=', $v);
+                    $valArr = explode('=', $v, 2);
                     if (count($valArr) == 2) {
                         list($key, $value) = $valArr;
                         $itemArr[$field . ' ' . $key] = $value;
@@ -1528,7 +1601,7 @@ EOD;
             }
             $resultArr = [];
             foreach ($itemArr as $k => $v) {
-                $resultArr[] = "    '" . mb_ucfirst($k) . "' => '{$v}'";
+                $resultArr[] = "    '" . addslashes(mb_ucfirst((string)$k)) . "' => '" . addslashes((string)$v) . "'";
             }
             return implode(",\n", $resultArr);
         } else {
@@ -1546,7 +1619,7 @@ EOD;
     {
         $langArr = [];
         foreach ($arr as $k => $v) {
-            $langArr[$k] = is_numeric($k) ? ($withTpl ? "{:" : "") . "__('" . mb_ucfirst($v) . "')" . ($withTpl ? "}" : "") : $v;
+            $langArr[$k] = is_numeric($k) ? ($withTpl ? '{:' : '') . "__('" . addslashes(mb_ucfirst((string)$v)) . "')" . ($withTpl ? '}' : '') : $v;
         }
         return $langArr;
     }
@@ -1563,14 +1636,16 @@ EOD;
         }
         $stringArr = [];
         foreach ($arr as $k => $v) {
-            $is_var = in_array(substr($v, 0, 1), ['$', '_']);
+            $v = (string)$v;
+            $is_var = in_array(substr($v, 0, 1), ['$', '_'], true);
+            $k = (string)$k;
             if (!$is_var) {
-                $v = str_replace("'", "\'", $v);
-                $k = str_replace("'", "\'", $k);
+                $v = addslashes($v);
+                $k = addslashes($k);
             }
             $stringArr[] = "'" . $k . "' => " . ($is_var ? $v : "'{$v}'");
         }
-        return implode(", ", $stringArr);
+        return implode(', ', $stringArr);
     }
 
     protected function getItemArray($item, $field, $comment)
@@ -1578,10 +1653,10 @@ EOD;
         $itemArr = [];
         $comment = str_replace('，', ',', $comment);
         if (stripos($comment, ':') !== false && stripos($comment, '=') !== false) {
-            list($fieldLang, $item) = explode(':', $comment);
+            list($fieldLang, $item) = explode(':', $comment, 2);
             $itemArr = [];
             foreach (explode(',', $item) as $k => $v) {
-                $valArr = explode('=', $v);
+                $valArr = explode('=', $v, 2);
                 if (count($valArr) == 2) {
                     list($key, $value) = $valArr;
                     $key = trim($key);
@@ -1640,31 +1715,31 @@ EOD;
         }
         // 指定后缀结尾且类型为enum,说明是个单选框
         if ($this->isMatchSuffix($fieldsName, $this->enumRadioSuffix) && $v['DATA_TYPE'] == 'enum') {
-            $inputType = "radio";
+            $inputType = 'radio';
         }
         // 指定后缀结尾且类型为set,说明是个复选框
         if ($this->isMatchSuffix($fieldsName, $this->setCheckboxSuffix) && $v['DATA_TYPE'] == 'set') {
-            $inputType = "checkbox";
+            $inputType = 'checkbox';
         }
         // 指定后缀结尾且类型为char或tinyint且长度为1,说明是个Switch复选框
         if ($this->isMatchSuffix($fieldsName, $this->switchSuffix) && ($v['COLUMN_TYPE'] == 'tinyint(1)' || $v['COLUMN_TYPE'] == 'char(1)') && $v['COLUMN_DEFAULT'] !== '' && $v['COLUMN_DEFAULT'] !== null) {
-            $inputType = "switch";
+            $inputType = 'switch';
         }
         // 指定后缀结尾城市选择框
         if ($this->isMatchSuffix($fieldsName, $this->citySuffix) && ($v['DATA_TYPE'] == 'varchar' || $v['DATA_TYPE'] == 'char')) {
-            $inputType = "citypicker";
+            $inputType = 'citypicker';
         }
         // 指定后缀结尾城市选择框
         if ($this->isMatchSuffix($fieldsName, $this->rangeSuffix) && ($v['DATA_TYPE'] == 'varchar' || $v['DATA_TYPE'] == 'char')) {
-            $inputType = "datetimerange";
+            $inputType = 'datetimerange';
         }
         // 指定后缀结尾JSON配置
-        if ($this->isMatchSuffix($fieldsName, $this->jsonSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match("/text$/i", $v['DATA_TYPE']))) {
-            $inputType = "fieldlist";
+        if ($this->isMatchSuffix($fieldsName, $this->jsonSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match('/text$/i', $v['DATA_TYPE']))) {
+            $inputType = 'fieldlist';
         }
         // 指定后缀结尾标签配置
-        if ($this->isMatchSuffix($fieldsName, $this->tagSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match("/text$/i", $v['DATA_TYPE']))) {
-            $inputType = "tagsinput";
+        if ($this->isMatchSuffix($fieldsName, $this->tagSuffix) && ($v['DATA_TYPE'] == 'varchar' || preg_match('/text$/i', $v['DATA_TYPE']))) {
+            $inputType = 'tagsinput';
         }
         return $inputType;
     }
@@ -1755,8 +1830,8 @@ EOD;
             }
             if ($item == 'intDate') {
                 $fieldFormatterSuffix[$field] = ['type' => ['int', 'bigint', 'timestamp'], 'name' => 'datetime'];
-            } else if (in_array($item, ['image', 'file'])) {
-                $fieldFormatterSuffix[$field] = $this->fieldFormatterSuffix[$item . (preg_match("/s$/i", $field) ? 's' : '')];
+            } elseif (in_array($item, ['image', 'file'])) {
+                $fieldFormatterSuffix[$field] = $this->fieldFormatterSuffix[$item . (preg_match('/s$/i', $field) ? 's' : '')];
             } else {
                 $fieldFormatterSuffix[$field] = $this->fieldFormatterSuffix[$item];
             }
@@ -1775,21 +1850,19 @@ EOD;
                 }
             }
         }
-        $html = str_repeat(" ", 24) . "{field: '{$field}', title: __('{$lang}')";
+        $html = str_repeat(' ', 24) . "{field: '{$field}', title: __('{$lang}')";
 
         if ($datatype == 'set') {
             $formatter = 'label';
         }
-        foreach ($itemArr as $k => &$v) {
-            if (substr($v, 0, 3) !== '__(') {
-                $v = "__('" . mb_ucfirst($v) . "')";
-            }
+        $searchItems = [];
+        foreach ($itemArr as $k => $v) {
+            $v = (string)$v;
+            $expr = strpos($v, '__(') === 0 ? $v : "__('" . addslashes(mb_ucfirst($v)) . "')";
+            $searchItems[] = json_encode((string)$k, JSON_UNESCAPED_UNICODE) . ':' . $expr;
         }
-        unset($v);
-        $searchList = json_encode($itemArr, JSON_FORCE_OBJECT | JSON_UNESCAPED_UNICODE);
-        $searchList = str_replace(['":"', '"}', ')","'], ['":', '}', '),"'], $searchList);
-        if ($itemArr) {
-            $html .= ", searchList: " . $searchList;
+        if ($searchItems) {
+            $html .= ', searchList: {' . implode(',', $searchItems) . '}';
         }
 
         // 文件、图片、权重等字段默认不加入搜索栏，字符串类型默认LIKE
@@ -1800,8 +1873,8 @@ EOD;
             return $item . '$';
         }, $this->fileField));
 
-        if (preg_match("/" . implode('|', $noSearchFiles) . "/i", $field)) {
-            $html .= ", operate: false";
+        if (preg_match('/' . implode('|', $noSearchFiles) . '/i', $field)) {
+            $html .= ', operate: false';
         } elseif (in_array($datatype, ['varchar'])) {
             $html .= ", operate: 'LIKE'";
         }
@@ -1819,30 +1892,71 @@ EOD;
             $html .= ", table: table, class: 'autocontent'";
         }
         if (in_array($formatter, ['image', 'images'])) {
-            $html .= ", events: Table.api.events.image";
+            $html .= ', events: Table.api.events.image';
         }
         if (in_array($formatter, ['toggle'])) {
-            $html .= ", table: table";
+            $html .= ', table: table';
         }
         if ($itemArr && !$formatter) {
             $formatter = 'normal';
         }
         if ($formatter) {
-            $html .= ", formatter: Table.api.formatter." . $formatter . "}";
+            $html .= ', formatter: Table.api.formatter.' . $formatter . '}';
         } else {
-            $html .= "}";
+            $html .= '}';
         }
         return $html;
     }
 
     protected function getCamelizeName($uncamelized_words, $separator = '_')
     {
-        $uncamelized_words = $separator . str_replace($separator, " ", strtolower($uncamelized_words));
-        return ltrim(str_replace(" ", "", ucwords($uncamelized_words)), $separator);
+        $uncamelized_words = $separator . str_replace($separator, ' ', strtolower($uncamelized_words));
+        return ltrim(str_replace(' ', '', ucwords($uncamelized_words)), $separator);
     }
 
     protected function getFieldListName($field)
     {
         return $this->getCamelizeName($field) . 'List';
+    }
+
+    /**
+     * 校验字段基础类型是否支持生成 CRUD
+     * @param array $column information_schema.columns 行数据
+     * @return string 大写基础类型
+     * @throws Exception
+     */
+    protected function assertColumnTypeSupported(array $column)
+    {
+        $type = strtoupper((string)($column['DATA_TYPE'] ?? ''));
+        if ($type === '') {
+            $columnType = (string)($column['COLUMN_TYPE'] ?? '');
+            $pos = strpos($columnType, '(');
+            $type = strtoupper($pos !== false ? substr($columnType, 0, $pos) : $columnType);
+        }
+        if (in_array($type, $this->disabledColumnType, true)) {
+            throw new Exception('Column type not supported: ' . $type);
+        }
+        return $type;
+    }
+
+    /**
+     * 使用当前 PHP 与 think 入口安全调用子命令，并校验退出码
+     * @param array $args 参数列表（无需手动转义）
+     * @return array 标准输出内容
+     * @throws Exception
+     */
+    protected function runThinkCommand(array $args)
+    {
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(ROOT_PATH . 'think');
+        foreach ($args as $arg) {
+            $command .= ' ' . escapeshellarg((string)$arg);
+        }
+        $lines = [];
+        $exitCode = 0;
+        exec($command . ' 2>&1', $lines, $exitCode);
+        if ($exitCode !== 0) {
+            throw new Exception('Command execution failed (exit code ' . $exitCode . '): ' . $command . "\n" . implode("\n", $lines));
+        }
+        return $lines;
     }
 }

@@ -44,19 +44,28 @@ class Api extends Command
             throw new Exception('template file not correct');
         }
         $language = $language ?: 'zh-cn';
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_-]*$/', $language)) {
+            throw new Exception('language name not correct');
+        }
         $langFile = $apiDir . 'lang' . DS . $language . '.php';
         if (!is_file($langFile)) {
             throw new Exception('language file not found');
         }
-        $lang = include_once $langFile;
+        $lang = include $langFile;
+        if (!is_array($lang)) {
+            throw new Exception('language file invalid');
+        }
 
         // 目标目录
         $outputDir = ROOT_PATH . 'runtime' . DS . 'docs' . DS;
-        if (!is_dir($outputDir)) {
-            mkdir($outputDir, 0755, true);
+        if (!is_dir($outputDir) && !mkdir($outputDir, 0755, true) && !is_dir($outputDir)) {
+            throw new Exception('Cannot create output directory ' . $outputDir);
         }
         $outputFilename = $input->getOption('output') ?: 'doc_' . date('Ymd_') . strtolower(\fast\Random::alnum(6)) . '.html';
-        if ($outputFilename === 'api.html') {
+        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.html$/', $outputFilename) || strpos($outputFilename, '..') !== false) {
+            throw new Exception('output file name not correct');
+        }
+        if (strtolower($outputFilename) === 'api.html') {
             throw new Exception('api.html cannot be used as the output file name');
         }
         $outputFile = $outputDir . $outputFilename;
@@ -74,11 +83,20 @@ class Api extends Command
         // 标题
         $title = $input->getOption('title');
         // 模块
-        $module = $input->getOption('module');
+        $module = strtolower((string)($input->getOption('module') ?: 'api'));
+        if (!preg_match('/^[a-zA-Z][a-zA-Z0-9_]*$/', $module)) {
+            throw new Exception('module name not correct');
+        }
+        if (in_array($module, ['admin', 'common'], true)) {
+            throw new Exception('module not allowed');
+        }
         // 插件
         $addon = $input->getOption('addon');
 
         if ($addon) {
+            if (!preg_match('/^[a-zA-Z0-9_]+$/', $addon)) {
+                throw new Exception('addon name not correct');
+            }
             $addonInfo = get_addon_info($addon);
             if (!$addonInfo) {
                 throw new Exception('addon not found');
@@ -90,20 +108,18 @@ class Api extends Command
         if (!is_dir($moduleDir)) {
             throw new Exception('module not found');
         }
-        if (in_array($module, ['admin', 'common'])) {
-            throw new Exception('module not allowed');
-        }
-
-        if (version_compare(PHP_VERSION, '7.4.0', '<')) {
-            throw new Exception("Requires PHP version 7.4 or newer");
-        }
 
         //控制器名
         $controller = $input->getOption('controller') ?: [];
+        $classes = is_array($classes) ? $classes : [];
+        $controllerLayer = Config::get('url_controller_layer') . DS;
         if (!$controller) {
-            $controllerDir = $moduleDir . Config::get('url_controller_layer') . DS;
+            $controllerDir = $moduleDir . $controllerLayer;
+            if (!is_dir($controllerDir)) {
+                throw new Exception('controller directory not found');
+            }
             $files = new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($controllerDir),
+                new \RecursiveDirectoryIterator($controllerDir, \FilesystemIterator::SKIP_DOTS),
                 \RecursiveIteratorIterator::LEAVES_ONLY
             );
 
@@ -118,7 +134,17 @@ class Api extends Command
             }
         } else {
             foreach ($controller as $index => $item) {
-                $filePath = $moduleDir . Config::get('url_controller_layer') . DS . $item . '.php';
+                $itemPath = str_replace('\\', '/', (string)$item);
+                $segments = explode('/', $itemPath);
+                foreach ($segments as $segment) {
+                    if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $segment)) {
+                        throw new Exception('controller name not correct:' . $item);
+                    }
+                }
+                $filePath = $moduleDir . $controllerLayer . implode(DS, $segments) . '.php';
+                if (!is_file($filePath)) {
+                    throw new Exception('controller not found:' . $item);
+                }
                 $className = $this->getClassFromFile($filePath);
                 if ($className) {
                     $classes[] = $className;
@@ -126,7 +152,8 @@ class Api extends Command
             }
         }
 
-        $classes = array_unique(array_filter($classes));
+        $classes = array_values(array_unique(array_filter($classes)));
+        sort($classes, SORT_STRING);
 
         $cdnurl = $cdnurl ?: Config::get('site.cdnurl');
 
@@ -147,8 +174,8 @@ class Api extends Command
         if (!file_put_contents($outputFile, $content)) {
             throw new Exception('Cannot save the content to ' . $outputFile);
         }
-        $output->info("Build Successed!");
-        $output->info("Docs Location:" . $outputFile);
+        $output->info('Build Successed!');
+        $output->info('Docs Location:' . $outputFile);
     }
 
     /**
@@ -159,16 +186,21 @@ class Api extends Command
      */
     protected function getClassFromFile($filename)
     {
+        if (!is_file($filename) || !is_readable($filename)) {
+            return '';
+        }
         $getNext = null;
         $isNamespace = false;
         $skipNext = false;
         $namespace = '';
         $class = '';
-        foreach ($this->tokenizeSource(file_get_contents($filename)) as $token) {
+        $prevName = '';
+        foreach ($this->tokenizeSource((string)file_get_contents($filename)) as $token) {
             list($name, $text) = $token;
             switch ($name) {
                 case 'T_NAMESPACE':
                     $isNamespace = true;
+                    $namespace = '';
                     break;
                 case 'T_EXTENDS':
                 case 'T_USE':
@@ -176,18 +208,20 @@ class Api extends Command
                     $skipNext = true;
                     break;
                 case 'T_CLASS':
-                    if ($skipNext) {
+                    // 排除 Foo::class 常量与 new class 匿名类
+                    if ($skipNext || $prevName === 'T_DOUBLE_COLON' || $prevName === 'T_NEW') {
                         $skipNext = false;
                     } else {
-                        $getNext = strtolower(substr($name, 2));
+                        $getNext = 'class';
                     }
                     break;
                 case 'T_NAME_QUALIFIED':
                 case 'T_NS_SEPARATOR':
                 case 'T_STRING':
                 case ';':
+                case '{':
                     if ($isNamespace) {
-                        if ($name == ';') {
+                        if ($name == ';' || $name == '{') {
                             $isNamespace = false;
                         } else {
                             $namespace .= $text;
@@ -202,6 +236,9 @@ class Api extends Command
                     break;
                 default:
                     $getNext = null;
+            }
+            if ($name !== ';') {
+                $prevName = $name;
             }
         }
         $className = $namespace . '\\' . $class;

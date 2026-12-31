@@ -21,7 +21,7 @@ class Install extends Command
      * 最低PHP版本
      * @var string
      */
-    protected $minPhpVersion = '8.0.0';
+    protected $minPhpVersion = '8.2.0';
 
     protected $model = null;
     /**
@@ -165,7 +165,7 @@ class Install extends Command
         $dbConfig = [];
         $envFile = ROOT_PATH . '.env';
         $pdoOk = extension_loaded('PDO') && extension_loaded('pdo_mysql');
-        $permOk = is_really_writable(APP_PATH . 'database.php') && (!file_exists($envFile) || is_really_writable($envFile));
+        $permOk = is_really_writable(CONF_PATH . 'config.php') && (!file_exists($envFile) || is_really_writable($envFile));
         $resOk = is_dir(ROOT_PATH . 'thinkphp') && is_dir(ROOT_PATH . 'vendor') && is_dir(ROOT_PATH . 'public' . DS . 'assets' . DS . 'libs');
         $checks = [
             ['label' => __('PHP version'), 'value' => PHP_VERSION, 'ok' => version_compare(PHP_VERSION, $this->minPhpVersion, '>=')],
@@ -187,36 +187,21 @@ class Install extends Command
      */
     protected function installation($mysqlHostname, $mysqlHostport, $mysqlDatabase, $mysqlUsername, $mysqlPassword, $mysqlPrefix, $adminUsername, $adminPassword, $adminEmail = null, $siteName = null)
     {
-        $this->checkenv();
+        // 先校验参数，避免非法输入先触发环境或权限错误
+        $this->validateInstallationParams(
+            $mysqlHostname,
+            $mysqlHostport,
+            $mysqlDatabase,
+            $mysqlUsername,
+            $mysqlPassword,
+            $mysqlPrefix,
+            $adminUsername,
+            $adminPassword,
+            $adminEmail,
+            $siteName
+        );
 
-        if ($mysqlDatabase == '' || !preg_match('/^[a-zA-Z0-9_]{1,64}$/', $mysqlDatabase)) {
-            throw new Exception(__('Please input correct database'));
-        }
-        if (!preg_match('/^[a-zA-Z0-9.\-\[\]:]+$/', (string)$mysqlHostname)) {
-            throw new Exception(__('Please input correct hostname'));
-        }
-        if ($mysqlHostport !== '' && (!is_numeric($mysqlHostport) || (int)$mysqlHostport < 1 || (int)$mysqlHostport > 65535)) {
-            throw new Exception(__('Please input correct port'));
-        }
-        if (!preg_match('/^[a-zA-Z0-9_]{0,20}$/', (string)$mysqlPrefix)) {
-            throw new Exception(__('Table prefix can only contain letters, numbers and underscores'));
-        }
-        if (!preg_match("/^\w{3,30}$/", $adminUsername)) {
-            throw new Exception(__('Please input correct username'));
-        }
-        if (!preg_match("/^[\S]{6,30}$/", $adminPassword)) {
-            throw new Exception(__('Please input correct password'));
-        }
-        if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
-            throw new Exception(__('Please input correct email'));
-        }
-        $weakPasswordArr = ['123456', '12345678', '123456789', '654321', '111111', '000000', 'password', 'qwerty', 'abc123', '1qaz2wsx'];
-        if (in_array($adminPassword, $weakPasswordArr)) {
-            throw new Exception(__('Password is too weak'));
-        }
-        if ($siteName == '' || preg_match('/fast' . 'admin/i', $siteName)) {
-            throw new Exception(__('Please input correct website'));
-        }
+        $this->checkenv();
 
         $sql = file_get_contents(INSTALL_PATH . 'fastadmin.sql');
 
@@ -260,19 +245,19 @@ class Install extends Command
             }
         }
 
-        $envText = @file_get_contents($envFile);
-
-        $callback = function ($matches) use ($mysqlHostname, $mysqlHostport, $mysqlUsername, $mysqlPassword, $mysqlDatabase, $mysqlPrefix) {
-            $field = 'mysql' . ucfirst($matches[1]);
-            $replace = (string)$$field;
-            // .env 由 parse_ini_file 解析，加双引号并转义防止 #、;、引号等特殊字符截断配置
-            return $matches[1] . ' = "' . addcslashes($replace, '\\"') . '"';
-        };
-        $envText = preg_replace_callback("/(hostname|database|username|password|hostport|prefix)\s*=\s*(.*)/", $callback, $envText);
+        $envText = (string)@file_get_contents($envFile);
+        $envText = $this->buildDatabaseEnvContent($envText, [
+            'hostname' => $mysqlHostname,
+            'hostport' => $mysqlHostport,
+            'database' => $mysqlDatabase,
+            'username' => $mysqlUsername,
+            'password' => $mysqlPassword,
+            'prefix'   => $mysqlPrefix,
+        ]);
 
         // 检测能否成功写入数据库配置
         $result = @file_put_contents($envFile, $envText);
-        if (!$result) {
+        if ($result === false) {
             throw new Exception(__('The current permissions are insufficient to write the file %s', '.env'));
         }
 
@@ -281,10 +266,13 @@ class Install extends Command
         $newTokenKey = \fast\Random::alnum(32);
         $coreConfigFile = CONF_PATH . 'config.php';
         $coreConfigText = @file_get_contents($coreConfigFile);
-        $coreConfigText = preg_replace("/'key'(\s+)=>(\s+)'{$oldTokenKey}'/", "'key'\$1=>\$2'{$newTokenKey}'", $coreConfigText);
+        if ($coreConfigText === false) {
+            throw new Exception(__('The current permissions are insufficient to write the file %s', 'application/config.php'));
+        }
+        $coreConfigText = $this->buildCoreConfigWithTokenKey($coreConfigText, $oldTokenKey, $newTokenKey);
 
         $result = @file_put_contents($coreConfigFile, $coreConfigText);
-        if (!$result) {
+        if ($result === false) {
             throw new Exception(__('The current permissions are insufficient to write the file %s', 'application/config.php'));
         }
 
@@ -305,8 +293,10 @@ class Install extends Command
         // 修改后台入口
         $adminName = '';
         if (is_file($adminFile)) {
-            $adminName = Random::alpha(10) . '.php';
-            rename($adminFile, ROOT_PATH . 'public' . DS . $adminName);
+            $candidate = Random::alpha(10) . '.php';
+            if (rename($adminFile, ROOT_PATH . 'public' . DS . $candidate)) {
+                $adminName = $candidate;
+            }
         }
 
         //修改站点名称
@@ -356,17 +346,18 @@ class Install extends Command
             'public' . DS . 'assets' . DS . 'libs'
         ];
 
-        //数据库配置文件
-        $dbConfigFile = APP_PATH . 'database.php';
-
         if (version_compare(PHP_VERSION, $this->minPhpVersion, '<')) {
             throw new Exception(__('The current PHP %s is too low, please use PHP %s or higher', PHP_VERSION, $this->minPhpVersion));
         }
-        if (!extension_loaded('PDO')) {
+        if (!extension_loaded('PDO') || !extension_loaded('pdo_mysql')) {
             throw new Exception(__('PDO is not currently installed and cannot be installed'));
         }
-        if (!is_really_writable($dbConfigFile)) {
-            throw new Exception(__('The current permissions are insufficient to write the configuration file application/database.php'));
+        $envFile = ROOT_PATH . '.env';
+        if (!is_really_writable($envFile) && !(!file_exists($envFile) && is_really_writable(ROOT_PATH))) {
+            throw new Exception(__('The current permissions are insufficient to write the file %s', '.env'));
+        }
+        if (!is_really_writable(CONF_PATH . 'config.php')) {
+            throw new Exception(__('The current permissions are insufficient to write the file %s', 'application/config.php'));
         }
         foreach ($checkDirs as $k => $v) {
             if (!is_dir(ROOT_PATH . $v)) {
@@ -374,5 +365,163 @@ class Install extends Command
             }
         }
         return true;
+    }
+
+    /**
+     * 校验安装参数
+     * @param mixed $mysqlHostname
+     * @param mixed $mysqlHostport
+     * @param mixed $mysqlDatabase
+     * @param mixed $mysqlUsername
+     * @param mixed $mysqlPassword
+     * @param mixed $mysqlPrefix
+     * @param mixed $adminUsername
+     * @param mixed $adminPassword
+     * @param mixed $adminEmail
+     * @param mixed $siteName
+     * @return bool
+     * @throws Exception
+     */
+    protected function validateInstallationParams(
+        $mysqlHostname,
+        $mysqlHostport,
+        $mysqlDatabase,
+        $mysqlUsername,
+        $mysqlPassword,
+        $mysqlPrefix,
+        $adminUsername,
+        $adminPassword,
+        $adminEmail,
+        $siteName
+    ) {
+        if (!preg_match('/^[a-zA-Z0-9.\-\[\]:]+$/', (string)$mysqlHostname)) {
+            throw new Exception(__('Please input correct hostname'));
+        }
+        if ($mysqlHostport !== '' && $mysqlHostport !== null && (!is_numeric($mysqlHostport) || (int)$mysqlHostport < 1 || (int)$mysqlHostport > 65535)) {
+            throw new Exception(__('Please input correct port'));
+        }
+        if ($mysqlDatabase == '' || !preg_match('/^[a-zA-Z0-9_]{1,64}$/', (string)$mysqlDatabase)) {
+            throw new Exception(__('Please input correct database'));
+        }
+        if (!preg_match('/^[a-zA-Z0-9_]{0,20}$/', (string)$mysqlPrefix)) {
+            throw new Exception(__('Table prefix can only contain letters, numbers and underscores'));
+        }
+        if (!preg_match("/^\w{3,30}$/", (string)$adminUsername)) {
+            throw new Exception(__('Please input correct username'));
+        }
+        if (!preg_match("/^[\S]{6,30}$/", (string)$adminPassword)) {
+            throw new Exception(__('Please input correct password'));
+        }
+        if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new Exception(__('Please input correct email'));
+        }
+        $weakPasswordArr = ['123456', '12345678', '123456789', '654321', '111111', '000000', 'password', 'qwerty', 'abc123', '1qaz2wsx'];
+        if (in_array($adminPassword, $weakPasswordArr, true)) {
+            throw new Exception(__('Password is too weak'));
+        }
+        if ($siteName == '' || preg_match('/fast' . 'admin/i', (string)$siteName)) {
+            throw new Exception(__('Please input correct website'));
+        }
+        return true;
+    }
+
+    /**
+     * 构造更新后的 .env 内容（仅修改 [database] 段内的目标键，并保留原换行风格）
+     * @param string $envText
+     * @param array  $dbConfig 包含 hostname/hostport/database/username/password/prefix
+     * @return string
+     */
+    protected function buildDatabaseEnvContent($envText, array $dbConfig)
+    {
+        $envText = (string)$envText;
+        $eol = strpos($envText, "\r\n") !== false ? "\r\n" : "\n";
+        $lines = explode("\n", str_replace("\r\n", "\n", $envText));
+        $trailingNewline = end($lines) === '';
+        if ($trailingNewline) {
+            array_pop($lines);
+        }
+
+        $map = [];
+        foreach (['hostname', 'database', 'username', 'password', 'hostport', 'prefix'] as $key) {
+            if (array_key_exists($key, $dbConfig)) {
+                $map[$key] = (string)$dbConfig[$key];
+            }
+        }
+        $found = array_fill_keys(array_keys($map), false);
+        $inDatabase = false;
+        $hasDatabaseSection = false;
+        $insertIndex = null;
+
+        foreach ($lines as $i => $line) {
+            $trimmed = trim($line);
+            if ($trimmed !== '' && $trimmed[0] === '[') {
+                if ($inDatabase && $insertIndex === null) {
+                    $insertIndex = $i;
+                }
+                $inDatabase = (bool)preg_match('/^\[database\]$/i', $trimmed);
+                if ($inDatabase) {
+                    $hasDatabaseSection = true;
+                }
+                continue;
+            }
+            if (!$inDatabase) {
+                continue;
+            }
+            if ($trimmed === '' || $trimmed[0] === '#' || $trimmed[0] === ';') {
+                continue;
+            }
+            if (preg_match('/^([a-zA-Z_]+)\s*=/', $trimmed, $matches)) {
+                $key = strtolower($matches[1]);
+                if (isset($map[$key]) || array_key_exists($key, $map)) {
+                    preg_match('/^\s*/', $line, $indent);
+                    $lines[$i] = $indent[0] . $key . ' = "' . addcslashes($map[$key], '\\"') . '"';
+                    $found[$key] = true;
+                }
+            }
+        }
+
+        $missingLines = [];
+        foreach ($map as $key => $value) {
+            if (empty($found[$key])) {
+                $missingLines[] = $key . ' = "' . addcslashes($value, '\\"') . '"';
+            }
+        }
+        if ($missingLines) {
+            if ($insertIndex !== null) {
+                array_splice($lines, $insertIndex, 0, $missingLines);
+            } elseif ($hasDatabaseSection) {
+                array_push($lines, ...$missingLines);
+            } else {
+                if ($lines) {
+                    $lines[] = '';
+                }
+                $lines[] = '[database]';
+                array_push($lines, ...$missingLines);
+            }
+        }
+
+        return implode($eol, $lines) . ($trailingNewline || $missingLines ? $eol : '');
+    }
+
+    /**
+     * 替换 application/config.php 中 token 的 key
+     * @param string $configText
+     * @param string $oldTokenKey
+     * @param string $newTokenKey
+     * @return string
+     */
+    protected function buildCoreConfigWithTokenKey($configText, $oldTokenKey, $newTokenKey)
+    {
+        $configText = (string)$configText;
+        $newTokenKey = addcslashes((string)$newTokenKey, '\\"');
+        if ((string)$oldTokenKey !== '') {
+            $pattern = '/([\'"]key[\'"]\s*=>\s*[\'"])' . preg_quote((string)$oldTokenKey, '/') . '([\'"])/';
+            $result = preg_replace($pattern, '$1' . $newTokenKey . '$2', $configText, 1, $count);
+            if ($count > 0 && is_string($result)) {
+                return $result;
+            }
+        }
+        $result = preg_replace('/([\'"]key[\'"]\s*=>\s*[\'"])[^\'"]*([\'"])/', '$1' . $newTokenKey . '$2', $configText, 1);
+        return is_string($result) ? $result : $configText;
     }
 }
